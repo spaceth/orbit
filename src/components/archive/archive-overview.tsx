@@ -51,19 +51,19 @@ export function ArchiveOverview({ host }: { host: string }) {
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-[var(--material-edge)]">
-      <div className="flex items-center justify-between border-b border-[var(--material-edge)] px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">
+    <section>
+      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">
         <span>In Orbit</span>
         <span className="font-normal tracking-normal text-muted normal-case">{satellites.length}</span>
       </div>
-      <ul>
+      <ul className="mt-4 space-y-1">
         {satellites.map((satellite) => {
           const catalog = getSatelliteByNoradId(satellite.noradId);
           return (
-            <li key={satellite.noradId} className="border-b border-[var(--material-edge)] last:border-b-0">
+            <li key={satellite.noradId}>
               <Link
                 href={archiveSatelliteHref(host, satellite.noradId)}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors hover:bg-surface-hover"
+                className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-hover"
               >
                 <span className="min-w-0">
                   <span className="block font-medium text-foreground">{satellite.name}</span>

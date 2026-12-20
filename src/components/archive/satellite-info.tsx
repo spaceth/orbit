@@ -21,7 +21,7 @@ export function ArchiveSatelliteInfo({
   const description = getSatelliteDescription("en", noradId);
 
   return (
-    <section className="rounded-xl border border-[var(--material-edge)] px-4 py-4">
+    <section>
       <h2 className="text-2xl font-semibold tracking-tight text-foreground">{name}</h2>
       {satellite?.launchDate ? <OperationCounter launchDate={satellite.launchDate} /> : null}
       {satellite ? (

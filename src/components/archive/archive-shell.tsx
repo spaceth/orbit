@@ -21,6 +21,10 @@ export function ArchiveShell({
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
+      <div
+        aria-hidden
+        className="fixed inset-x-0 top-0 z-20 h-[4.5rem] bg-background max-sm:h-[6.75rem]"
+      />
       <SpaceTHLogo />
       <a
         href={backHref}
@@ -29,12 +33,9 @@ export function ArchiveShell({
         Visualization
       </a>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-10 max-sm:pt-24">
-        <div className="my-auto flex flex-col gap-4">
-          <nav
-            aria-label="Breadcrumb"
-            className="rounded-xl border border-[var(--material-edge)] px-3 py-2 text-xs text-muted"
-          >
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-20 pb-10 max-sm:pt-28">
+        <div className="my-auto flex flex-col gap-6">
+          <nav aria-label="Breadcrumb" className="text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
                 {satelliteName ? (
