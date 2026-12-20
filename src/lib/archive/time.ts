@@ -4,37 +4,69 @@ export const MAX_HISTORY_LIMIT = 500;
 export const MAX_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
 export const MAX_RANGE_US = MAX_RANGE_MS * 1000;
 
-const FRACTION_PATTERN = /\.(\d+)/;
+const DAY_US = 24 * 60 * 60 * 1_000_000;
+const HOUR_US = 60 * 60 * 1_000_000;
+const MINUTE_US = 60 * 1_000_000;
+const SECOND_US = 1_000_000;
 
-function fractionDigits(value: string): number {
-  const match = FRACTION_PATTERN.exec(value);
-  return match ? match[1].length : 0;
+function stripZone(value: string): string {
+  return value.trim().replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "");
 }
 
-function expandInclusiveEnd(unixMicroseconds: number, digits: number): number {
-  if (digits >= 6) {
-    return unixMicroseconds;
+/** Width of the timestamp's least precise unit, in microseconds. */
+export function timestampUnitUs(value: string): number {
+  const body = stripZone(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(body)) {
+    return DAY_US;
   }
-  const unit = 10 ** (6 - digits);
-  return unixMicroseconds + unit - 1;
+  const time = body.split(/[T ]/)[1] ?? "";
+  if (/^\d{2}$/.test(time)) {
+    return HOUR_US;
+  }
+  if (/^\d{2}:\d{2}$/.test(time)) {
+    return MINUTE_US;
+  }
+  if (/^\d{2}:\d{2}:\d{2}$/.test(time)) {
+    return SECOND_US;
+  }
+  const fraction = /\.(\d+)$/.exec(time);
+  if (!fraction) {
+    return SECOND_US;
+  }
+  const digits = Math.min(fraction[1].length, 6);
+  return 10 ** (6 - digits);
 }
 
-function parseToMicroseconds(value: string): { unixMicroseconds: number; digits: number } {
+function normalizeCoarseUtc(value: string): string {
+  const trimmed = value.trim();
+  const zone = trimmed.match(/(Z|[+-]\d{2}:?\d{2})$/i)?.[1] ?? "Z";
+  const body = stripZone(trimmed);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(body)) {
+    return `${body}T00:00:00${zone}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}$/.test(body)) {
+    return `${body.replace(" ", "T")}:00:00${zone}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}$/.test(body)) {
+    return `${body.replace(" ", "T")}:00${zone}`;
+  }
+  return trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed) ? trimmed : `${trimmed}Z`;
+}
+
+function parseToMicroseconds(value: string): number {
   const trimmed = value.trim();
   try {
-    const parsed = parseGpEpoch(trimmed);
-    return { unixMicroseconds: parsed.unixMicroseconds, digits: Math.min(fractionDigits(trimmed), 6) };
+    return parseGpEpoch(trimmed).unixMicroseconds;
   } catch {
-    const normalized = trimmed.endsWith("Z") || trimmed.includes("+") ? trimmed : `${trimmed}Z`;
-    const parsed = Date.parse(normalized);
+    const parsed = Date.parse(normalizeCoarseUtc(trimmed));
     if (!Number.isFinite(parsed)) {
       throw new Error(`Invalid UTC timestamp: ${value}`);
     }
-    return { unixMicroseconds: parsed * 1000, digits: Math.min(fractionDigits(trimmed), 3) };
+    return parsed * 1000;
   }
 }
 
-/** Parse a UTC query bound to microseconds. Inclusive `to` values keep sub-millisecond epochs. */
+/** Parse a UTC query bound to microseconds. Inclusive `to` values cover the rest of the supplied unit. */
 export function parseUtcParam(
   value: string | null,
   bound: "from" | "to" = "from",
@@ -42,8 +74,21 @@ export function parseUtcParam(
   if (!value) {
     return undefined;
   }
-  const parsed = parseToMicroseconds(value);
-  return bound === "to" ? expandInclusiveEnd(parsed.unixMicroseconds, parsed.digits) : parsed.unixMicroseconds;
+  const startUs = parseToMicroseconds(value);
+  if (bound !== "to") {
+    return startUs;
+  }
+  return startUs + timestampUnitUs(value) - 1;
+}
+
+/** True when the requested span is longer than 366 days, ignoring inclusive-end expansion. */
+export function utcRangeExceedsMax(from: string, to: string): boolean {
+  const fromUs = parseUtcParam(from, "from");
+  const toStartUs = parseUtcParam(to, "from");
+  if (fromUs === undefined || toStartUs === undefined) {
+    return false;
+  }
+  return toStartUs - fromUs > MAX_RANGE_US;
 }
 
 export function formatUtcMicroseconds(unixMicroseconds: number): string {

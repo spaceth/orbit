@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { jsonError } from "@/lib/archive/http";
 import { listOmmHistory } from "@/lib/archive/queries";
-import { parseUtcParam } from "@/lib/archive/time";
+import { parseUtcParam, utcRangeExceedsMax } from "@/lib/archive/time";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
 import { normalizeGp, parseGpCsv } from "@/lib/gp/parse";
 import { insertValidatedOmm, syncRegistry } from "@/lib/ingest/store";
@@ -22,6 +22,19 @@ describe("archive query bounds", () => {
     expect(epochUs).toBeDefined();
     expect(truncatedTo).toBeGreaterThanOrEqual(epochUs ?? 0);
     expect(exactTo).toBe(epochUs);
+  });
+
+  it("includes the rest of a minute-precision inclusive end", () => {
+    const later = parseUtcParam("2026-12-20T11:08:15.220320", "from");
+    const minuteEnd = parseUtcParam("2026-12-20T11:08Z", "to");
+    const hourEnd = parseUtcParam("2026-12-20T11Z", "to");
+    expect(minuteEnd).toBeGreaterThan(later ?? 0);
+    expect(hourEnd).toBeGreaterThan(later ?? 0);
+  });
+
+  it("allows an exact 366-day range after inclusive end expansion", () => {
+    expect(utcRangeExceedsMax("2026-01-01T00:00:00Z", "2027-01-02T00:00:00Z")).toBe(false);
+    expect(utcRangeExceedsMax("2026-01-01T00:00:00Z", "2027-01-02T00:00:01Z")).toBe(true);
   });
 
   it("returns a subsecond epoch when the inclusive end is the displayed timestamp", async () => {

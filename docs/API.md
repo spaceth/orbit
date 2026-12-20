@@ -11,7 +11,7 @@ Read-only JSON API. No authentication is required for public archive reads.
 | `GET /api/v1/satellites/{noradId}/omm/{recordId}` | One record |
 | `GET /api/v1/satellites/{noradId}/coverage` | Coverage and collection status |
 
-`from` and `to` are UTC timestamps. Inclusive bounds keep CelesTrak microseconds. A `to` value with millisecond or coarser precision includes the rest of that unit, so a displayed epoch is not dropped. The maximum range is 366 days. `limit` is capped at 500. Clients that need a longer span or more than 500 records should page with `offset` and split the range. `adjacent=1` adds the immediately preceding and following records for reconstruction.
+`from` and `to` are UTC timestamps. Inclusive bounds keep CelesTrak microseconds. A `to` value with coarser precision, including minute, hour, or date-only values, includes the rest of that unit, so a displayed epoch is not dropped. The maximum range is 366 days, measured from the start of each bound. `limit` is capped at 500. Clients that need a longer span or more than 500 records should page with `offset` and split the range. `adjacent=1` adds the immediately preceding and following records for reconstruction.
 
 Errors use `{ "error": "..." }` and `Cache-Control: no-store`. CORS is open for `GET`. Successful responses may include `ETag`.
 

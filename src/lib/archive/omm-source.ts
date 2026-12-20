@@ -58,24 +58,33 @@ async function lookupUserSatellite(noradId: number): Promise<OmmData> {
     }
   }
 
-  const response = await fetch(celestrakGpCsvUrl(noradId), {
-    headers: {
-      Accept: "text/csv",
-      "Accept-Encoding": "gzip, deflate, br",
-      "User-Agent": "Spaceth-Orbit-Archive/1.0 (https://orbit.spaceth.co)",
-    },
-    next: { revalidate: Math.floor(LOOKUP_CACHE_TTL_MS / 1000) },
-  });
-
-  if (response.status !== 200) {
-    if (db && shouldHaltProvider(response.status)) {
-      const body = await response.text();
-      await writeProviderHalt(db, response.status, body.slice(0, 500), Date.now());
+  const transientStatuses = new Set([522, 523, 524, 525, 530]);
+  let response: Response | undefined;
+  let body = "";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    response = await fetch(celestrakGpCsvUrl(noradId), {
+      headers: {
+        Accept: "text/csv",
+        "Accept-Encoding": "gzip, deflate, br",
+        "User-Agent": "Spaceth-Orbit-Archive/1.0 (https://orbit.spaceth.co)",
+      },
+      next: { revalidate: Math.floor(LOOKUP_CACHE_TTL_MS / 1000) },
+    });
+    body = await response.text();
+    if (!transientStatuses.has(response.status) || attempt === 2) {
+      break;
     }
-    throw new Error(`OMM lookup failed with status ${response.status}`);
+    await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
   }
 
-  const gp = normalizeGp(parseGpCsv(await response.text()));
+  if (!response || response.status !== 200) {
+    if (db && response && shouldHaltProvider(response.status)) {
+      await writeProviderHalt(db, response.status, body.slice(0, 500), Date.now());
+    }
+    throw new Error(`OMM lookup failed with status ${response?.status ?? "unknown"}`);
+  }
+
+  const gp = normalizeGp(parseGpCsv(body));
   const validation = validateNormalizedGp(gp, noradId);
   if (!validation.ok) {
     throw new Error(validation.errors.join("; "));

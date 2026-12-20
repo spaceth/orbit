@@ -43,4 +43,4 @@ export function rateLimit(request: Request, limit = 60, windowMs = 60_000): bool
   return current.count <= limit;
 }
 
-export { parseUtcParam, MAX_HISTORY_LIMIT, MAX_RANGE_MS } from "./time";
+export { parseUtcParam, MAX_HISTORY_LIMIT, MAX_RANGE_MS, utcRangeExceedsMax } from "./time";

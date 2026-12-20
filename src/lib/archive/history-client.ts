@@ -31,8 +31,14 @@ function historyWindows(from?: string, to?: string): Array<{ from?: string; to?:
   }
 
   const fromUs = parseUtcParam(from, "from");
+  const toStartUs = parseUtcParam(to, "from");
   const toUs = parseUtcParam(to, "to");
-  if (fromUs === undefined || toUs === undefined || toUs - fromUs <= MAX_RANGE_US) {
+  if (
+    fromUs === undefined ||
+    toStartUs === undefined ||
+    toUs === undefined ||
+    toStartUs - fromUs <= MAX_RANGE_US
+  ) {
     return [{ from, to }];
   }
 
@@ -57,7 +63,9 @@ async function fetchHistoryPage<T>(
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const response = await fetchImpl(`/api/v1/satellites/${noradId}/omm?${params}`);
     if (response.status === 429 && attempt < 3) {
-      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 15_000 * (attempt + 1);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
       continue;
     }
     if (!response.ok) {
@@ -73,7 +81,7 @@ export async function fetchAllOmmHistory<T extends { id: string }>(
   noradId: number,
   options: FetchHistoryOptions = {},
 ): Promise<HistoryFetchResult<T>> {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init));
   const windows = historyWindows(options.from, options.to);
   const records: T[] = [];
   const seen = new Set<string>();

@@ -87,6 +87,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   const [to, setTo] = useState("");
   const [inspect, setInspect] = useState<ArchiveRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const limit = 50;
 
   const query = useMemo(() => {
@@ -141,6 +142,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   };
 
   const downloadRange = async () => {
+    setDownloadError(null);
     try {
       const payload = await fetchAllOmmHistory<ArchiveRecord>(id, {
         from: from || undefined,
@@ -154,7 +156,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
       );
       downloadBlob(zip, `${id}_omm_gp_json.zip`);
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Unable to download the selected range");
+      setDownloadError(reason instanceof Error ? reason.message : "Unable to download the selected range");
     }
   };
 
@@ -203,6 +205,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
         <button className="border border-white/15 px-3 py-1" onClick={() => void downloadRange()}>
           Download range as GP JSON ZIP
         </button>
+        {downloadError ? <p className="text-error">{downloadError}</p> : null}
       </section>
 
       <div className="overflow-x-auto border border-white/15">

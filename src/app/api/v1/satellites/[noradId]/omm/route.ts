@@ -2,12 +2,12 @@ import { isNoradId } from "@/lib/celestrak/policy";
 import { getArchiveDb } from "@/lib/archive/cloudflare";
 import {
   MAX_HISTORY_LIMIT,
-  MAX_RANGE_MS,
   jsonError,
   jsonOk,
   parseUtcParam,
   rateLimit,
 } from "@/lib/archive/http";
+import { utcRangeExceedsMax } from "@/lib/archive/time";
 import { listOmmHistory, rowToGpJson } from "@/lib/archive/queries";
 import { getArchiveSatellite } from "@/lib/archive/registry";
 
@@ -38,7 +38,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ noradId: string }> },
 ) {
-  if (!rateLimit(request, 30)) {
+  if (!rateLimit(request, 120)) {
     return jsonError(429, "Rate limit exceeded");
   }
   const { noradId } = await params;
@@ -56,7 +56,9 @@ export async function GET(
     return jsonError(400, error instanceof Error ? error.message : "Invalid time range");
   }
 
-  if (fromUs !== undefined && toUs !== undefined && toUs - fromUs > MAX_RANGE_MS * 1000) {
+  const fromParam = url.searchParams.get("from");
+  const toParam = url.searchParams.get("to");
+  if (fromParam && toParam && utcRangeExceedsMax(fromParam, toParam)) {
     return jsonError(400, "Requested time range exceeds the maximum of 366 days");
   }
 
