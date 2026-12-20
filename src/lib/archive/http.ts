@@ -33,10 +33,11 @@ export function jsonOk(data: unknown, init?: { etag?: string; cacheSeconds?: num
 
 export function rateLimit(request: Request, limit = 60, windowMs = 60_000): boolean {
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? "local";
+  const key = `${ip}:${limit}`;
   const now = Date.now();
-  const current = buckets.get(ip);
+  const current = buckets.get(key);
   if (!current || current.resetAt < now) {
-    buckets.set(ip, { count: 1, resetAt: now + windowMs });
+    buckets.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }
   current.count += 1;

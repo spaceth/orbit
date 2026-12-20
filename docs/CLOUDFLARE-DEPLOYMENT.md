@@ -53,21 +53,19 @@ npx opennextjs-cloudflare build
 npx opennextjs-cloudflare deploy --env preview
 ```
 
-The current preview Worker is `orbit-preview` on the connected Cloudflare account, with D1 `orbit-archive-preview`. Verify the tracker, `/api/omm/58016`, `/archive`, and a scheduled ingest before any production DNS change. Do not attach `orbit.spaceth.co` or `data.orbit.spaceth.co` until that verification is authorized.
+Production runs on the `orbit` Worker with D1 `orbit-archive-prod`.
 
 Wrangler sets each static asset `Content-Type` from the file extension. A direct upload must send that MIME type on every asset part. `public/_headers` also sets `Content-Type` for JavaScript, CSS, fonts, and the OEM worker `.ts` asset, because a missing JavaScript type prevents the browser OEM worker from loading.
 
-## Production cutover
+## Production
 
-1. Deploy the production Worker without changing DNS.
-2. Attach preview or workers.dev hostnames and verify behaviour.
-3. After authorization, point `orbit.spaceth.co` and `data.orbit.spaceth.co` at the Worker.
-4. Leave the Netlify deployment in place until the Cloudflare site has been observed in production.
+1. Deploy the `orbit` Worker with D1 `orbit-archive-prod`.
+2. Verify the tracker, `/api/omm/[id]`, and `/archive` on the workers.dev hostname.
+3. Attach `orbit.spaceth.co` and `data.orbit.spaceth.co` as Worker custom domains. Remove any existing CNAME for those hostnames first, because a custom domain cannot be created on a hostname that already has a CNAME.
+4. Keep the Netlify site available for rollback.
 
 ## Rollback
 
-1. Restore the previous DNS records for `orbit.spaceth.co` to Netlify.
+1. Remove the Worker custom domain for `orbit.spaceth.co` and restore the CNAME to `spaceth-orbit.netlify.app`.
 2. Roll back the Worker version with `npx wrangler rollback` if the issue is code, not data.
 3. D1 data is not rolled back with Worker code. Restore from a D1 export if a migration must be reversed.
-
-Do not delete the Netlify site as part of the first cutover.

@@ -53,10 +53,21 @@ function normalizeCoarseUtc(value: string): string {
   return trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed) ? trimmed : `${trimmed}Z`;
 }
 
+function offsetMicroseconds(value: string): number {
+  const match = value.trim().match(/([+-])(\d{2}):?(\d{2})$/);
+  if (!match) {
+    return 0;
+  }
+  const sign = match[1] === "-" ? -1 : 1;
+  return sign * (Number(match[2]) * 60 + Number(match[3])) * 60 * 1_000_000;
+}
+
 function parseToMicroseconds(value: string): number {
   const trimmed = value.trim();
+  const offsetUs = offsetMicroseconds(trimmed);
+  const zoneless = offsetUs === 0 && !/[+-]\d{2}:?\d{2}$/.test(trimmed) ? trimmed : `${stripZone(trimmed)}Z`;
   try {
-    return parseGpEpoch(trimmed).unixMicroseconds;
+    return parseGpEpoch(zoneless).unixMicroseconds - offsetUs;
   } catch {
     const parsed = Date.parse(normalizeCoarseUtc(trimmed));
     if (!Number.isFinite(parsed)) {
