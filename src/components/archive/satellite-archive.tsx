@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AltitudeChart } from "@/components/archive/altitude-chart";
 import { ArchiveChevron } from "@/components/archive/archive-chevron";
@@ -137,9 +137,11 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
         setTotal(payload.total);
         setRecordsError(null);
       })
-      .catch((reason: unknown) =>
-        setRecordsError(reason instanceof Error ? reason.message : "Load failed"),
-      );
+      .catch((reason: unknown) => {
+        setRecords([]);
+        setTotal(0);
+        setRecordsError(reason instanceof Error ? reason.message : "Load failed");
+      });
   }, [id, query]);
 
   const downloadRecord = (record: ArchiveRecord) => {
@@ -257,7 +259,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
               {!recordsError && records.length === 0 ? (
                 <p className="px-2 py-2 text-sm text-muted">No records in this range.</p>
               ) : null}
-              {records.map((record) => {
+              {(recordsError ? [] : records).map((record) => {
                 const open = openRecordId === record.id;
                 return (
                   <div key={record.id} className="rounded-xl">
@@ -356,18 +358,21 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
           </section>
         ) : null}
 
-        {tab === "oem" ? (
-          <div role="tabpanel" id="archive-panel-oem" aria-labelledby="archive-tab-oem">
-            <OemPanel
-              noradId={id}
-              satelliteName={info?.name ?? `NORAD ${id}`}
-              objectId={info?.objectId ?? undefined}
-              latestMeanMotion={records[records.length - 1]?.meanMotion ?? 15}
-              coverageStart={info?.earliestEpoch ?? records[0]?.epoch ?? ""}
-              coverageEnd={info?.latestEpoch ?? records[records.length - 1]?.epoch ?? ""}
-            />
-          </div>
-        ) : null}
+        <div
+          role="tabpanel"
+          id="archive-panel-oem"
+          aria-labelledby="archive-tab-oem"
+          hidden={tab !== "oem"}
+        >
+          <OemPanel
+            noradId={id}
+            satelliteName={info?.name ?? `NORAD ${id}`}
+            objectId={info?.objectId ?? undefined}
+            latestMeanMotion={records[records.length - 1]?.meanMotion ?? 15}
+            coverageStart={info?.earliestEpoch ?? records[0]?.epoch ?? ""}
+            coverageEnd={info?.latestEpoch ?? records[records.length - 1]?.epoch ?? ""}
+          />
+        </div>
       </div>
     </div>
   );
@@ -396,7 +401,14 @@ function OemPanel({
   const [allowExtrapolation, setAllowExtrapolation] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const workerRef = useState<{ current: Worker | null }>({ current: null })[0];
+  const workerRef = useRef<Worker | null>(null);
+
+  useEffect(() => {
+    return () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
+  }, []);
   const startValue = start || coverageStart;
   const endValue = end || coverageEnd;
   const step = stepOverride ?? String(defaultStepSeconds(latestMeanMotion));

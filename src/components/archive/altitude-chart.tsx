@@ -18,6 +18,16 @@ function formatAltitude(km: number): string {
   return `${km.toFixed(1)} km`;
 }
 
+function formatTick(km: number, span: number): string {
+  if (span < 1) return km.toFixed(2);
+  if (span < 10) return km.toFixed(1);
+  return km.toFixed(0);
+}
+
+function weekMs(weekStart: string): number {
+  return Date.parse(`${weekStart}T00:00:00Z`);
+}
+
 function formatWeek(weekStart: string): string {
   return `Week of ${weekStart}`;
 }
@@ -52,20 +62,31 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
     const yMax = maxAltitude + span * 0.08;
     const innerWidth = WIDTH - PAD.left - PAD.right;
     const innerHeight = HEIGHT - PAD.top - PAD.bottom;
-    const xFor = (index: number) =>
-      PAD.left + (points.length === 1 ? innerWidth / 2 : (index / (points.length - 1)) * innerWidth);
+    const firstMs = weekMs(points[0]!.weekStart);
+    const lastMs = weekMs(points[points.length - 1]!.weekStart);
+    const xForWeek = (weekStart: string) => {
+      if (lastMs === firstMs) return PAD.left + innerWidth / 2;
+      return PAD.left + ((weekMs(weekStart) - firstMs) / (lastMs - firstMs)) * innerWidth;
+    };
+    const xFor = (index: number) => xForWeek(points[index]!.weekStart);
     const yFor = (altitude: number) => PAD.top + ((yMax - altitude) / (yMax - yMin)) * innerHeight;
     const line = points
-      .map((point, index) => `${index === 0 ? "M" : "L"} ${xFor(index).toFixed(2)} ${yFor(point.altitudeKm).toFixed(2)}`)
+      .map((point, index) => {
+        const previous = points[index - 1];
+        const gap = previous ? weekMs(point.weekStart) - weekMs(previous.weekStart) : 0;
+        const command = index === 0 || gap > 7 * 24 * 60 * 60 * 1000 ? "M" : "L";
+        return `${command} ${xFor(index).toFixed(2)} ${yFor(point.altitudeKm).toFixed(2)}`;
+      })
       .join(" ");
     const yTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => yMin + (yMax - yMin) * fraction);
-    const xIndexes =
+    const labelSpan = yMax - yMin;
+    const xLabels =
       points.length === 1
-        ? [0]
-        : [0, Math.floor((points.length - 1) / 2), points.length - 1].filter(
-            (index, position, all) => all.indexOf(index) === position,
+        ? [points[0]!.weekStart]
+        : [points[0]!.weekStart, points[Math.floor((points.length - 1) / 2)]!.weekStart, points[points.length - 1]!.weekStart].filter(
+            (week, position, all) => all.indexOf(week) === position,
           );
-    return { yMin, yMax, xFor, yFor, line, yTicks, xIndexes, minAltitude, maxAltitude };
+    return { yMin, yMax, xFor, yFor, line, yTicks, xLabels, xForWeek, labelSpan, minAltitude, maxAltitude };
   }, [points]);
 
   if (error) {
@@ -141,8 +162,8 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
             const x = ((event.clientX - bounds.left) / bounds.width) * WIDTH;
             let nearest = 0;
             let nearestDistance = Number.POSITIVE_INFINITY;
-            points.forEach((_, index) => {
-              const distance = Math.abs(chart.xFor(index) - x);
+            points.forEach((point, index) => {
+              const distance = Math.abs(chart.xForWeek(point.weekStart) - x);
               if (distance < nearestDistance) {
                 nearest = index;
                 nearestDistance = distance;
@@ -169,7 +190,7 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
                   fill="#a1a1a6"
                   fontSize="11"
                 >
-                  {tick.toFixed(0)}
+                  {formatTick(tick, chart.labelSpan)}
                 </text>
               </g>
             );
@@ -184,16 +205,16 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
           >
             km
           </text>
-          {chart.xIndexes.map((index) => (
+          {chart.xLabels.map((weekStart, index) => (
             <text
-              key={points[index]?.weekStart}
-              x={chart.xFor(index)}
+              key={weekStart}
+              x={chart.xForWeek(weekStart)}
               y={HEIGHT - 18}
-              textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"}
+              textAnchor={index === 0 ? "start" : index === chart.xLabels.length - 1 ? "end" : "middle"}
               fill="#a1a1a6"
               fontSize="11"
             >
-              {points[index]?.weekStart}
+              {weekStart}
             </text>
           ))}
           <path d={chart.line} fill="none" stroke="#f5f5f7" strokeWidth="1.75" />
