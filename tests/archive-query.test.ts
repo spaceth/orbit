@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { jsonError, rateLimit } from "@/lib/archive/http";
-import { listOmmHistory } from "@/lib/archive/queries";
+import { listAltitudeSamples, listOmmHistory } from "@/lib/archive/queries";
+import { weeklyMeanAltitude } from "@/lib/archive/altitude";
 import { parseUtcParam, utcRangeExceedsMax } from "@/lib/archive/time";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
 import { normalizeGp, parseGpCsv } from "@/lib/gp/parse";
@@ -63,6 +64,32 @@ describe("archive query bounds", () => {
     });
     expect(history.total).toBe(1);
     expect(history.records[0]?.original_epoch_string).toBe("2026-12-20T11:08:15.220320");
+  });
+
+  it("reads only the columns needed for a weekly altitude history", async () => {
+    const db = createTestDb();
+    await syncRegistry(db, new Date().toISOString());
+    await insertValidatedOmm(db, normalizeGp(parseGpCsv(CSV)), CSV, {
+      source: "test",
+      retrievedAt: "2026-12-20T12:00:00.000Z",
+      firstSeenAt: "2026-12-20T12:00:00.000Z",
+      importKind: "realtime",
+    });
+
+    const samples = await listAltitudeSamples(db, 58016);
+    expect(samples).toHaveLength(1);
+    expect(samples[0]?.mean_motion).toBeCloseTo(14.81692843, 8);
+    const points = weeklyMeanAltitude(
+      samples.map((sample) => ({
+        epochUnixUs: sample.epoch_unix_us,
+        epoch: sample.original_epoch_string,
+        meanMotion: sample.mean_motion,
+        revision: sample.revision,
+      })),
+    );
+    expect(points).toHaveLength(1);
+    expect(points[0]?.weekStart).toBe("2026-12-14");
+    expect(points[0]?.samples).toBe(1);
   });
 
   it("keeps the history rate limit separate from the default archive limit", () => {

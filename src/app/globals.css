@@ -52,13 +52,6 @@ html:has(.archive-scroll),
   scroll-padding-bottom: 3rem;
 }
 
-@media not (min-width: 40rem) {
-  html:has(.archive-scroll),
-  .archive-scroll {
-    scroll-padding-top: 7rem;
-  }
-}
-
 /* Thai text reads better without Latin-style letter-spacing. */
 html[lang="th"],
 html[lang="th"] * {

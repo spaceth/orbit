@@ -9,47 +9,60 @@ import { LEGACY_SATELLITES } from "@/data/legacy-satellites";
 import { createTestDb } from "./sqlite-d1";
 
 describe("archive registry", () => {
-  it("includes in-orbit satellites and excludes legacy satellites", () => {
+  it("includes in-orbit and legacy satellites", () => {
     const ids = getArchiveRegistry().map((satellite) => satellite.noradId);
-    expect(ids).toEqual(SATELLITES.map((satellite) => satellite.noradId));
+    expect(ids).toEqual([
+      ...SATELLITES.map((satellite) => satellite.noradId),
+      ...LEGACY_SATELLITES.flatMap((satellite) =>
+        satellite.noradId === undefined ? [] : [satellite.noradId],
+      ),
+    ]);
     for (const legacy of LEGACY_SATELLITES) {
       if (legacy.noradId === undefined) {
         continue;
       }
-      expect(isArchiveTarget(legacy.noradId)).toBe(false);
-      expect(getArchiveSatellite(legacy.noradId)).toBeUndefined();
+      expect(isArchiveTarget(legacy.noradId)).toBe(true);
+      expect(getArchiveSatellite(legacy.noradId)?.legacy).toBe(true);
+      expect(getArchiveSatellite(legacy.noradId)?.trackingEnabled).toBe(false);
     }
-    expect(isArchiveTarget(43761)).toBe(false);
-    expect(isArchiveTarget(46320)).toBe(false);
+    expect(isArchiveTarget(43761)).toBe(true);
+    expect(isArchiveTarget(46320)).toBe(true);
   });
 
-  it("disables satellites that are no longer archive targets", async () => {
+  it("keeps legacy satellites archived and disables unknown satellites", async () => {
     const db = createTestDb();
     await db
       .prepare(
         `INSERT INTO satellites (norad_id, object_id, name, slug, archive_enabled, tracking_enabled, created_at, updated_at)
          VALUES (?, ?, ?, ?, 1, 1, ?, ?)`,
       )
-      .bind(43761, null, "KnackSat-1", "knacksat-1", "2026-12-20T00:00:00.000Z", "2026-12-20T00:00:00.000Z")
+      .bind(99999, null, "Unknown", "unknown", "2026-12-20T00:00:00.000Z", "2026-12-20T00:00:00.000Z")
       .run();
     await db
       .prepare(
         `INSERT INTO ingestion_schedule (norad_id, provider, next_fetch_at, enabled)
          VALUES (?, 'celestrak', ?, 1)`,
       )
-      .bind(43761, "2026-12-20T00:00:00.000Z")
+      .bind(99999, "2026-12-20T00:00:00.000Z")
       .run();
 
     await syncRegistry(db, "2026-12-21T00:00:00.000Z");
 
     const listed = await listSatellites(db);
-    expect(listed.some((row) => row.norad_id === 43761)).toBe(false);
-    expect(listed).toHaveLength(SATELLITES.length);
+    expect(listed.some((row) => row.norad_id === 43761)).toBe(true);
+    expect(listed.some((row) => row.norad_id === 99999)).toBe(false);
+    expect(listed).toHaveLength(SATELLITES.length + LEGACY_SATELLITES.length);
 
-    const schedule = await db
+    const legacySchedule = await db
       .prepare(`SELECT enabled FROM ingestion_schedule WHERE norad_id = ?`)
       .bind(43761)
       .first<{ enabled: number }>();
-    expect(schedule?.enabled).toBe(0);
+    expect(legacySchedule?.enabled).toBe(0);
+
+    const unknownSchedule = await db
+      .prepare(`SELECT enabled FROM ingestion_schedule WHERE norad_id = ?`)
+      .bind(99999)
+      .first<{ enabled: number }>();
+    expect(unknownSchedule?.enabled).toBe(0);
   });
 });

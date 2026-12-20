@@ -8,7 +8,7 @@ import {
   shouldHaltProvider,
 } from "@/lib/celestrak/policy";
 import type { D1DatabaseLike } from "@/lib/archive/d1";
-import { isArchiveTarget } from "@/lib/archive/registry";
+import { getArchiveSatellite } from "@/lib/archive/registry";
 import { parseGpCsv, normalizeGp } from "@/lib/gp/parse";
 import { looksDecayed, validateNormalizedGp } from "@/lib/gp/validate";
 
@@ -106,8 +106,8 @@ export async function ingestSatellite(
   noradId: number,
   options?: { fetchGp?: (id: number) => Promise<FetchResult>; nowMs?: number },
 ): Promise<{ result: string; recordId?: string }> {
-  if (!isArchiveTarget(noradId)) {
-    throw new Error(`NORAD ${noradId} is not an archive target`);
+  if (!getArchiveSatellite(noradId)?.trackingEnabled) {
+    throw new Error(`NORAD ${noradId} is not a tracked archive target`);
   }
 
   const nowMs = options?.nowMs ?? Date.now();

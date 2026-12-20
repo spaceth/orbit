@@ -10,6 +10,7 @@ export interface ArchiveOverviewSatellite {
   objectId: string | null;
   archiveEnabled: boolean;
   trackingEnabled: boolean;
+  legacy: boolean;
   recordCount: number;
   earliestEpoch: string | null;
   latestEpoch: string | null;
@@ -26,6 +27,7 @@ export function uninitializedArchiveOverview(): ArchiveOverviewSatellite[] {
     objectId: satellite.objectId ?? null,
     archiveEnabled: satellite.archiveEnabled,
     trackingEnabled: satellite.trackingEnabled,
+    legacy: satellite.legacy,
     recordCount: 0,
     earliestEpoch: null,
     latestEpoch: null,
@@ -65,6 +67,7 @@ function overviewRow(
     objectId: row?.object_id ?? satellite.objectId ?? null,
     archiveEnabled: satellite.archiveEnabled,
     trackingEnabled: satellite.trackingEnabled,
+    legacy: satellite.legacy,
     recordCount,
     earliestEpoch: coverage?.earliest_epoch ?? null,
     latestEpoch: coverage?.latest_epoch ?? null,
@@ -79,7 +82,7 @@ export async function loadArchiveOverview(db: D1DatabaseLike): Promise<ArchiveOv
   try {
     await syncRegistry(db, new Date().toISOString());
   } catch {
-    // The code registry still lists every in-orbit satellite if the write fails.
+    // The code registry still lists every archive satellite if the write fails.
   }
 
   const satellites = await Promise.all(

@@ -179,6 +179,29 @@ export async function listOmmHistory(
   };
 }
 
+export interface AltitudeSampleRow {
+  epoch_unix_us: number;
+  original_epoch_string: string;
+  mean_motion: number;
+  revision: number;
+}
+
+export async function listAltitudeSamples(
+  db: D1DatabaseLike,
+  noradId: number,
+): Promise<AltitudeSampleRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT epoch_unix_us, original_epoch_string, mean_motion, revision
+       FROM omm_records
+       WHERE norad_id = ? AND validation_status = 'valid'
+       ORDER BY epoch_unix_us ASC, revision ASC`,
+    )
+    .bind(noradId)
+    .all<AltitudeSampleRow>();
+  return result.results;
+}
+
 export async function getOmmById(
   db: D1DatabaseLike,
   noradId: number,

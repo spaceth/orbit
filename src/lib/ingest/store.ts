@@ -38,7 +38,7 @@ export async function syncRegistry(db: D1DatabaseLike, nowIso: string): Promise<
          VALUES (?, 'celestrak', ?, ?)
          ON CONFLICT(norad_id) DO UPDATE SET enabled = excluded.enabled`,
       )
-      .bind(satellite.noradId, nowIso, satellite.archiveEnabled ? 1 : 0)
+      .bind(satellite.noradId, nowIso, satellite.trackingEnabled ? 1 : 0)
       .run();
   }
 

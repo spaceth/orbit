@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { LEGACY_SATELLITES } from "@/data/legacy-satellites";
 import { SATELLITES } from "@/data/satellites";
 import type { D1DatabaseLike, D1PreparedStatement } from "@/lib/archive/d1";
 import { isMissingArchiveSchema, loadArchiveOverview } from "@/lib/archive/overview";
@@ -57,13 +58,14 @@ describe("archive overview", () => {
     const ids = overview.map((satellite) => satellite.noradId);
 
     expect(ids).toEqual(expect.arrayContaining(SATELLITES.map((satellite) => satellite.noradId)));
-    expect(overview).toHaveLength(SATELLITES.length);
+    expect(overview).toHaveLength(SATELLITES.length + LEGACY_SATELLITES.length);
     expect(overview.find((satellite) => satellite.noradId === 58016)?.recordCount).toBe(1);
     expect(overview.find((satellite) => satellite.noradId === 67683)?.status).toBe(
       "awaiting-first-record",
     );
     expect(overview.find((satellite) => satellite.noradId === 33396)?.name).toBe("THEOS");
-    expect(overview.some((satellite) => satellite.noradId === 43761)).toBe(false);
+    expect(overview.some((satellite) => satellite.noradId === 43761)).toBe(true);
+    expect(overview.find((satellite) => satellite.noradId === 43761)?.legacy).toBe(true);
   });
 
   it("treats a database without archive tables as an unmigrated schema", async () => {
@@ -93,7 +95,7 @@ describe("archive overview route", () => {
     };
 
     expect(response.status).toBe(200);
-    expect(payload.satellites).toHaveLength(SATELLITES.length);
+    expect(payload.satellites).toHaveLength(SATELLITES.length + LEGACY_SATELLITES.length);
     expect(payload.satellites.every((satellite) => satellite.status === "uninitialized")).toBe(true);
     vi.doUnmock("@/lib/archive/cloudflare");
     vi.resetModules();

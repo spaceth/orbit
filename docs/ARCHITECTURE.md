@@ -33,7 +33,7 @@ Registered satellites:
 
 The tracker does not call CelesTrak for registered satellites.
 
-My Satellites objects are not archive targets. They use a separate two-hour lookup cache. Legacy satellites are excluded from collection and from the archive browser.
+My Satellites objects are not archive targets. They use a separate two-hour lookup cache. Legacy satellites are listed in the archive browser. They are not collected on the live schedule.
 
 ## Database
 
@@ -41,4 +41,4 @@ The live database is `orbit-archive-prod`. Production and local development both
 
 ## Hosts
 
-The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is unlisted, `noindex`, and is not linked from the tracker. The archive is English-only. Each satellite page can download one stored record as a `.omm` file.
+The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is unlisted, `noindex`, and is not linked from the tracker. The archive is English-only. Each satellite page can download one stored record as a `.omm` file. The satellite page also shows a weekly mean-altitude history from the first archived OMM to the last.
