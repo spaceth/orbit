@@ -61,20 +61,34 @@ async function lookupUserSatellite(noradId: number): Promise<OmmData> {
   const transientStatuses = new Set([522, 523, 524, 525, 530]);
   let response: Response | undefined;
   let body = "";
+  let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    response = await fetch(celestrakGpCsvUrl(noradId), {
-      headers: {
-        Accept: "text/csv",
-        "Accept-Encoding": "gzip, deflate, br",
-        "User-Agent": "Spaceth-Orbit-Archive/1.0 (https://orbit.spaceth.co)",
-      },
-      next: { revalidate: Math.floor(LOOKUP_CACHE_TTL_MS / 1000) },
-    });
-    body = await response.text();
-    if (!transientStatuses.has(response.status) || attempt === 2) {
-      break;
+    try {
+      response = await fetch(celestrakGpCsvUrl(noradId), {
+        headers: {
+          Accept: "text/csv",
+          "Accept-Encoding": "gzip, deflate, br",
+          "User-Agent": "Spaceth-Orbit-Archive/1.0 (https://orbit.spaceth.co)",
+        },
+        next: { revalidate: Math.floor(LOOKUP_CACHE_TTL_MS / 1000) },
+      });
+      body = await response.text();
+      lastError = undefined;
+      if (!transientStatuses.has(response.status) || attempt === 2) {
+        break;
+      }
+    } catch (error) {
+      lastError = error;
+      response = undefined;
+      if (attempt === 2) {
+        break;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+  }
+
+  if (lastError && !response) {
+    throw lastError instanceof Error ? lastError : new Error("CelesTrak lookup failed");
   }
 
   if (!response || response.status !== 200) {

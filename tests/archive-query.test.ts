@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { jsonError } from "@/lib/archive/http";
+import { jsonError, rateLimit } from "@/lib/archive/http";
 import { listOmmHistory } from "@/lib/archive/queries";
 import { parseUtcParam, utcRangeExceedsMax } from "@/lib/archive/time";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
@@ -22,6 +22,14 @@ describe("archive query bounds", () => {
     expect(epochUs).toBeDefined();
     expect(truncatedTo).toBeGreaterThanOrEqual(epochUs ?? 0);
     expect(exactTo).toBe(epochUs);
+  });
+
+  it("keeps microseconds on an inclusive end that uses a numeric offset", () => {
+    const zulu = parseUtcParam("2026-12-20T11:08:15.220320Z", "to");
+    const offset = parseUtcParam("2026-12-20T11:08:15.220320+00:00", "to");
+    const bangkok = parseUtcParam("2026-12-20T18:08:15.220320+07:00", "from");
+    expect(offset).toBe(zulu);
+    expect(bangkok).toBe(parseUtcParam("2026-12-20T11:08:15.220320Z", "from"));
   });
 
   it("includes the rest of a minute-precision inclusive end", () => {
@@ -55,6 +63,20 @@ describe("archive query bounds", () => {
     });
     expect(history.total).toBe(1);
     expect(history.records[0]?.original_epoch_string).toBe("2026-12-20T11:08:15.220320");
+  });
+
+  it("keeps the history rate limit separate from the default archive limit", () => {
+    const request = new Request("https://orbit.test/api/v1/satellites", {
+      headers: { "cf-connecting-ip": "203.0.113.10" },
+    });
+    for (let i = 0; i < 60; i += 1) {
+      expect(rateLimit(request, 120)).toBe(true);
+    }
+    expect(rateLimit(request)).toBe(true);
+    for (let i = 0; i < 59; i += 1) {
+      expect(rateLimit(request)).toBe(true);
+    }
+    expect(rateLimit(request)).toBe(false);
   });
 
   it("does not cache archive errors", async () => {
