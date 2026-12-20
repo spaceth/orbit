@@ -39,16 +39,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    const existing = await listSatellites(db);
-    if (existing.length < getArchiveRegistry().length) {
-      await syncRegistry(db, new Date().toISOString());
-    }
+    await syncRegistry(db, new Date().toISOString());
   } catch {
     return uninitialized();
   }
 
   try {
-    const rows = await listSatellites(db);
+    const allowed = new Set(getArchiveRegistry().map((satellite) => satellite.noradId));
+    const rows = (await listSatellites(db)).filter((row) => allowed.has(row.norad_id));
     const satellites = await Promise.all(
       rows.map(async (row) => {
         const coverage = await getCoverage(db, row.norad_id);

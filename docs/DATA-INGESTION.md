@@ -12,7 +12,7 @@ CSV is used because the current CelesTrak usage policy asks clients to prefer CS
 
 ## Registry
 
-Archive targets come from `src/data/satellites.ts` and legacy entries in `src/data/legacy-satellites.ts` that have a NORAD ID. Adding a satellite to those files is enough for the next scheduler run to register it. My Satellites entries are never added automatically.
+Archive targets come from the in-orbit registry in `src/data/satellites.ts`. Legacy satellites and My Satellites entries are not added. A satellite removed from that registry is disabled on the next sync and is no longer collected.
 
 ## Schedule
 

@@ -71,7 +71,7 @@ describe("ingestion", () => {
   it("records a missing object without halting the provider", async () => {
     const db = createTestDb();
     await syncRegistry(db, new Date().toISOString());
-    const missing = await ingestSatellite(db, 46320, {
+    const missing = await ingestSatellite(db, 33396, {
       fetchGp: async () => ({ status: 404, body: "No GP data found" }),
     });
     expect(missing.result).toBe("missing_or_decayed");

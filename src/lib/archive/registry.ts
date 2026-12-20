@@ -1,4 +1,3 @@
-import { LEGACY_SATELLITES } from "@/data/legacy-satellites";
 import { SATELLITES } from "@/data/satellites";
 
 export interface ArchiveSatellite {
@@ -10,32 +9,15 @@ export interface ArchiveSatellite {
   trackingEnabled: boolean;
 }
 
-/** Source of truth: project registries. User-added My Satellites are excluded. */
+/** Source of truth: the in-orbit registry. Legacy and My Satellites entries are excluded. */
 export function getArchiveRegistry(): ArchiveSatellite[] {
-  const tracked = SATELLITES.map((satellite) => ({
+  return SATELLITES.map((satellite) => ({
     noradId: satellite.noradId,
     name: satellite.name,
     slug: satellite.id,
     archiveEnabled: true,
     trackingEnabled: true,
   }));
-
-  const legacy = LEGACY_SATELLITES.flatMap((satellite) => {
-    if (!satellite.noradId) {
-      return [];
-    }
-    return [
-      {
-        noradId: satellite.noradId,
-        name: satellite.name,
-        slug: satellite.id,
-        archiveEnabled: true,
-        trackingEnabled: false,
-      },
-    ];
-  });
-
-  return [...tracked, ...legacy];
 }
 
 export function getArchiveSatellite(noradId: number): ArchiveSatellite | undefined {
