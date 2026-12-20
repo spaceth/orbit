@@ -1,5 +1,4 @@
 import {
-  CELESTRAK_PROVIDER,
   LOCK_TTL_MS,
   LOG_RETENTION_DAYS,
   MAX_CONSECUTIVE_FAILURES,
@@ -13,6 +12,7 @@ import { isArchiveTarget } from "@/lib/archive/registry";
 import { parseGpCsv, normalizeGp } from "@/lib/gp/parse";
 import { looksDecayed, validateNormalizedGp } from "@/lib/gp/validate";
 
+import { readProviderHalt, writeProviderHalt } from "./provider-state";
 import { insertValidatedOmm, nextFetchIso, syncRegistry } from "./store";
 
 export interface IngestEnv {
@@ -81,38 +81,6 @@ async function writeLog(
     .run();
 }
 
-async function providerHalted(db: D1DatabaseLike, nowIso: string): Promise<string | null> {
-  const row = await db
-    .prepare(`SELECT halt_until, halt_reason FROM provider_state WHERE provider = ?`)
-    .bind(CELESTRAK_PROVIDER)
-    .first<{ halt_until: string | null; halt_reason: string | null }>();
-  if (row?.halt_until && row.halt_until > nowIso) {
-    return row.halt_reason ?? "provider halted";
-  }
-  return null;
-}
-
-async function haltProvider(
-  db: D1DatabaseLike,
-  status: number,
-  reason: string,
-  nowMs: number,
-): Promise<void> {
-  const haltUntil = new Date(nowMs + haltDurationMs(status)).toISOString();
-  await db
-    .prepare(
-      `INSERT INTO provider_state (provider, halt_until, halt_reason, last_error_status, updated_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(provider) DO UPDATE SET
-         halt_until = excluded.halt_until,
-         halt_reason = excluded.halt_reason,
-         last_error_status = excluded.last_error_status,
-         updated_at = excluded.updated_at`,
-    )
-    .bind(CELESTRAK_PROVIDER, haltUntil, reason, status, new Date(nowMs).toISOString())
-    .run();
-}
-
 async function claimSatellite(
   db: D1DatabaseLike,
   noradId: number,
@@ -149,21 +117,8 @@ export async function ingestSatellite(
 
   try {
     const fetched = await fetchGp(noradId);
-    if (fetched.status === 404 || looksDecayed(fetched.body)) {
-      await failSchedule(db, noradId, nowMs);
-      await writeLog(db, {
-        noradId,
-        attemptedAt: nowIso,
-        status: fetched.status,
-        result: "missing_or_decayed",
-        error: fetched.body.slice(0, 500),
-        durationMs: Date.now() - started,
-      });
-      return { result: "missing_or_decayed" };
-    }
-
     if (shouldHaltProvider(fetched.status)) {
-      await haltProvider(db, fetched.status, fetched.body.slice(0, 500), nowMs);
+      await writeProviderHalt(db, fetched.status, fetched.body.slice(0, 500), nowMs);
       await writeLog(db, {
         noradId,
         attemptedAt: nowIso,
@@ -183,6 +138,19 @@ export async function ingestSatellite(
         .bind(new Date(nowMs + haltDurationMs(fetched.status)).toISOString(), noradId)
         .run();
       return { result: "provider_error" };
+    }
+
+    if (fetched.status === 404 || looksDecayed(fetched.body)) {
+      await failSchedule(db, noradId, nowMs);
+      await writeLog(db, {
+        noradId,
+        attemptedAt: nowIso,
+        status: fetched.status,
+        result: "missing_or_decayed",
+        error: fetched.body.slice(0, 500),
+        durationMs: Date.now() - started,
+      });
+      return { result: "missing_or_decayed" };
     }
 
     let gp;
@@ -299,7 +267,7 @@ export async function runScheduledIngestion(
   const nowIso = new Date(nowMs).toISOString();
   await syncRegistry(db, nowIso);
 
-  const halted = await providerHalted(db, nowIso);
+  const halted = await readProviderHalt(db, nowIso);
   if (halted) {
     await writeLog(db, {
       noradId: null,
@@ -338,7 +306,7 @@ export async function runScheduledIngestion(
     await ingestSatellite(db, row.norad_id, options);
     processed += 1;
 
-    const halt = await providerHalted(db, new Date().toISOString());
+    const halt = await readProviderHalt(db, new Date().toISOString());
     if (halt) {
       break;
     }

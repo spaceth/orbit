@@ -4,7 +4,7 @@ import { blendQuintic } from "@/lib/reconstruction/blend";
 import { generateEphemeris } from "@/lib/reconstruction/generate";
 import { quinticSmoothstep, quinticSmoothstepDerivative } from "@/lib/reconstruction/math";
 import { propagateSource } from "@/lib/reconstruction/propagate";
-import { selectNearestEpoch, selectPreviousEpoch } from "@/lib/reconstruction/select";
+import { findBracketingRecords, selectNearestEpoch, selectPreviousEpoch } from "@/lib/reconstruction/select";
 import type { SourceOmm } from "@/lib/reconstruction/types";
 
 function source(id: string, epoch: string, meanAnomaly: number): SourceOmm {
@@ -54,6 +54,16 @@ describe("orbital reconstruction", () => {
     expect(selectNearestEpoch([a, b], a.epochMs + 1000).id).toBe("a");
     expect(selectNearestEpoch([a, b], mid).id).toBe("a");
     expect(selectPreviousEpoch([a, b], b.epochMs - 1)?.id).toBe("a");
+  });
+
+  it("prefers the higher revision when epochs match", () => {
+    const older = { ...a, id: "rev-1", revision: 1 };
+    const newer = { ...a, id: "rev-2", revision: 2 };
+    expect(selectNearestEpoch([older, newer], a.epochMs).id).toBe("rev-2");
+    expect(selectPreviousEpoch([older, newer], a.epochMs)?.id).toBe("rev-2");
+    const bracket = findBracketingRecords([older, newer, b], a.epochMs + 1000);
+    expect(bracket?.left.id).toBe("rev-2");
+    expect(bracket?.right.id).toBe("b");
   });
 
   it("preserves SGP4 position and velocity at quintic endpoints", () => {

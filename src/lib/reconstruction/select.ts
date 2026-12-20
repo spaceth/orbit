@@ -30,7 +30,7 @@ export function selectNearestEpoch(records: SourceOmm[], timeMs: number): Source
     if (delta === bestDelta) {
       if (candidate.epochMs < best.epochMs) {
         best = candidate;
-      } else if (candidate.epochMs === best.epochMs && compareTieBreak(candidate, best) > 0) {
+      } else if (candidate.epochMs === best.epochMs && compareTieBreak(candidate, best) < 0) {
         best = candidate;
       }
     }
@@ -49,7 +49,7 @@ export function selectPreviousEpoch(records: SourceOmm[], timeMs: number): Sourc
     if (
       !best ||
       record.epochMs > best.epochMs ||
-      (record.epochMs === best.epochMs && compareTieBreak(record, best) > 0)
+      (record.epochMs === best.epochMs && compareTieBreak(record, best) < 0)
     ) {
       best = record;
     }
@@ -67,7 +67,13 @@ export function findBracketingRecords(
 
   for (const record of sorted) {
     if (record.epochMs <= timeMs) {
-      left = record;
+      if (
+        !left ||
+        record.epochMs > left.epochMs ||
+        (record.epochMs === left.epochMs && compareTieBreak(record, left) < 0)
+      ) {
+        left = record;
+      }
     }
     if (record.epochMs >= timeMs && !right) {
       right = record;

@@ -50,8 +50,8 @@ export async function GET(
   let fromUs: number | undefined;
   let toUs: number | undefined;
   try {
-    fromUs = parseUtcParam(url.searchParams.get("from"));
-    toUs = parseUtcParam(url.searchParams.get("to"));
+    fromUs = parseUtcParam(url.searchParams.get("from"), "from");
+    toUs = parseUtcParam(url.searchParams.get("to"), "to");
   } catch (error) {
     return jsonError(400, error instanceof Error ? error.message : "Invalid time range");
   }

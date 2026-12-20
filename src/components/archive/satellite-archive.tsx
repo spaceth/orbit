@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { fetchAllOmmHistory } from "@/lib/archive/history-client";
 import { downloadBlob, buildZip } from "@/lib/archive/zip";
 import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
 import { normalizeGp } from "@/lib/gp/parse";
@@ -140,18 +141,21 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   };
 
   const downloadRange = async () => {
-    const params = new URLSearchParams({ limit: "500", offset: "0" });
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
-    const response = await fetch(`/api/v1/satellites/${id}/omm?${params}`);
-    const payload = (await response.json()) as { records: ArchiveRecord[] };
-    const zip = buildZip(
-      payload.records.map((record) => ({
-        name: `${id}_${record.epoch.replace(/[:.]/g, "")}_r${record.revision}.json`,
-        content: `${JSON.stringify(record.gp, null, 2)}\n`,
-      })),
-    );
-    downloadBlob(zip, `${id}_omm_gp_json.zip`);
+    try {
+      const payload = await fetchAllOmmHistory<ArchiveRecord>(id, {
+        from: from || undefined,
+        to: to || undefined,
+      });
+      const zip = buildZip(
+        payload.records.map((record) => ({
+          name: `${id}_${record.epoch.replace(/[:.]/g, "")}_r${record.revision}.json`,
+          content: `${JSON.stringify(record.gp, null, 2)}\n`,
+        })),
+      );
+      downloadBlob(zip, `${id}_omm_gp_json.zip`);
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Unable to download the selected range");
+    }
   };
 
   if (error) {
@@ -291,7 +295,7 @@ function OemPanel({
 }) {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [step, setStep] = useState(String(defaultStepSeconds(latestMeanMotion)));
+  const [stepOverride, setStepOverride] = useState<string | null>(null);
   const [method, setMethod] = useState<ReconstructionMethod>("nearest");
   const [acknowledged, setAcknowledged] = useState(false);
   const [allowExtrapolation, setAllowExtrapolation] = useState(false);
@@ -300,6 +304,7 @@ function OemPanel({
   const workerRef = useState<{ current: Worker | null }>({ current: null })[0];
   const startValue = start || coverageStart;
   const endValue = end || coverageEnd;
+  const step = stepOverride ?? String(defaultStepSeconds(latestMeanMotion));
 
   const startMs = Date.parse(startValue.endsWith("Z") ? startValue : `${startValue}Z`);
   const endMs = Date.parse(endValue.endsWith("Z") ? endValue : `${endValue}Z`);
@@ -316,22 +321,17 @@ function OemPanel({
       setMessage("Enter a valid UTC start and end time.");
       return;
     }
-    const params = new URLSearchParams({
-      from: new Date(startMs).toISOString(),
-      to: new Date(endMs).toISOString(),
-      adjacent: "1",
-      limit: "500",
-    });
-    const response = await fetch(`/api/v1/satellites/${noradId}/omm?${params}`);
-    if (!response.ok) {
+    let payload;
+    try {
+      payload = await fetchAllOmmHistory<ArchiveRecord>(noradId, {
+        from: startValue,
+        to: endValue,
+        adjacent: true,
+      });
+    } catch {
       setMessage("Unable to load source OMM records.");
       return;
     }
-    const payload = (await response.json()) as {
-      records: ArchiveRecord[];
-      previous: ArchiveRecord | null;
-      next: ArchiveRecord | null;
-    };
     const sources = [
       ...(payload.previous ? [payload.previous] : []),
       ...payload.records,
@@ -403,7 +403,11 @@ function OemPanel({
         </label>
         <label className="flex flex-col gap-1">
           Step (seconds)
-          <input className="border border-white/15 bg-black px-2 py-1 font-mono" value={step} onChange={(event) => setStep(event.target.value)} />
+          <input
+            className="border border-white/15 bg-black px-2 py-1 font-mono"
+            value={step}
+            onChange={(event) => setStepOverride(event.target.value)}
+          />
         </label>
         <label className="flex flex-col gap-1">
           Reconstruction method
@@ -439,7 +443,12 @@ function OemPanel({
         </button>
         <button
           className="border border-white/15 px-3 py-1"
-          onClick={() => workerRef.current?.postMessage({ type: "cancel" })}
+          onClick={() => {
+            workerRef.current?.terminate();
+            workerRef.current = null;
+            setProgress(null);
+            setMessage("OEM generation cancelled.");
+          }}
         >
           Cancel
         </button>

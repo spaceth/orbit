@@ -5,9 +5,11 @@ import {
   LOOKUP_CACHE_TTL_MS,
   celestrakGpCsvUrl,
   isNoradId,
+  shouldHaltProvider,
 } from "@/lib/celestrak/policy";
 import { normalizeGp, parseGpCsv } from "@/lib/gp/parse";
 import { validateNormalizedGp } from "@/lib/gp/validate";
+import { readProviderHalt, writeProviderHalt } from "@/lib/ingest/provider-state";
 
 import { getArchiveDb } from "./cloudflare";
 import {
@@ -50,6 +52,10 @@ async function lookupUserSatellite(noradId: number): Promise<OmmData> {
     if (cached) {
       return cached;
     }
+    const halted = await readProviderHalt(db, nowIso);
+    if (halted) {
+      throw new Error(`CelesTrak provider halted: ${halted}`);
+    }
   }
 
   const response = await fetch(celestrakGpCsvUrl(noradId), {
@@ -62,6 +68,10 @@ async function lookupUserSatellite(noradId: number): Promise<OmmData> {
   });
 
   if (response.status !== 200) {
+    if (db && shouldHaltProvider(response.status)) {
+      const body = await response.text();
+      await writeProviderHalt(db, response.status, body.slice(0, 500), Date.now());
+    }
     throw new Error(`OMM lookup failed with status ${response.status}`);
   }
 

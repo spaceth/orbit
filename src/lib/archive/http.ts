@@ -3,9 +3,11 @@ import { NextResponse } from "next/server";
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export function jsonError(status: number, error: string, details?: string) {
+  const headers = new Headers(corsHeaders());
+  headers.set("Cache-Control", "no-store");
   return NextResponse.json(
     { error, ...(details ? { details } : {}) },
-    { status, headers: corsHeaders() },
+    { status, headers },
   );
 }
 
@@ -41,16 +43,4 @@ export function rateLimit(request: Request, limit = 60, windowMs = 60_000): bool
   return current.count <= limit;
 }
 
-export function parseUtcParam(value: string | null): number | undefined {
-  if (!value) {
-    return undefined;
-  }
-  const parsed = Date.parse(value.endsWith("Z") || value.includes("+") ? value : `${value}Z`);
-  if (!Number.isFinite(parsed)) {
-    throw new Error(`Invalid UTC timestamp: ${value}`);
-  }
-  return parsed * 1000;
-}
-
-export const MAX_HISTORY_LIMIT = 500;
-export const MAX_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
+export { parseUtcParam, MAX_HISTORY_LIMIT, MAX_RANGE_MS } from "./time";

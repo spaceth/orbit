@@ -23,7 +23,7 @@ Archive targets come from `src/data/satellites.ts` and legacy entries in `src/da
 
 ## Provider policy
 
-HTTP 404 or a "No GP data found" body marks that satellite missing or decayed and collection continues. Transient Cloudflare transport failures such as HTTP 522 are retried up to three times. Other non-HTTP-200 responses stop further CelesTrak queries. HTTP 500/503 halt for 15 minutes. HTTP 301/403 halt for 2 hours. Failures never delete or overwrite the last valid OMM.
+HTTP 404 or an HTTP 200 body of "No GP data found" marks that satellite missing or decayed and collection continues. Transient Cloudflare transport failures such as HTTP 522 are retried up to three times. Other non-HTTP-200 responses stop further CelesTrak queries, including My Satellites lookups, even if the error page contains the words "not found". HTTP 500/503 halt for 15 minutes. HTTP 301/403 halt for 2 hours. Failures never delete or overwrite the last valid OMM.
 
 ## Deduplication
 

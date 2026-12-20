@@ -11,7 +11,7 @@ i* = argmin_i |t - t_i|
 x(t) = SGP4(m_i*, t - t_i*)
 ```
 
-Ties prefer the earlier epoch, then the higher revision, then the record id. Model switches start a new OEM segment so interpolation does not bridge a discontinuity.
+Ties prefer the earlier epoch, then the higher revision, then the record id. The same preference applies when several revisions share an epoch inside a bracketing pair. Model switches start a new OEM segment so interpolation does not bridge a discontinuity.
 
 ## Method B — bidirectional quintic blending
 

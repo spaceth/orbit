@@ -85,6 +85,19 @@ describe("ingestion", () => {
     expect(next.processed).toBeGreaterThan(0);
   });
 
+  it("halts on a provider error even when the body looks like a missing object", async () => {
+    const db = createTestDb();
+    await syncRegistry(db, new Date().toISOString());
+    const failed = await ingestSatellite(db, 58016, {
+      fetchGp: async () => ({ status: 503, body: "not found" }),
+    });
+    expect(failed.result).toBe("provider_error");
+    const next = await runScheduledIngestion(db, {
+      fetchGp: async () => ({ status: 200, body: CSV }),
+    });
+    expect(next.halted).toBeTruthy();
+  });
+
   it("halts on provider errors and claims due satellites atomically", async () => {
     const db = createTestDb();
     const first = await runScheduledIngestion(db, {

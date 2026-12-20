@@ -164,7 +164,7 @@ export async function listOmmHistory(
       .prepare(
         `SELECT * FROM omm_records
          WHERE norad_id = ? AND validation_status = 'valid' AND epoch_unix_us > ?
-         ORDER BY epoch_unix_us ASC, revision ASC
+         ORDER BY epoch_unix_us ASC, revision DESC
          LIMIT 1`,
       )
       .bind(noradId, query.toUs)
