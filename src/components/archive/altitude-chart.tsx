@@ -11,7 +11,7 @@ interface WeeklyAltitudePoint {
 }
 
 const WIDTH = 960;
-const HEIGHT = 420;
+const HEIGHT = 340;
 const PAD = { top: 24, right: 20, bottom: 48, left: 64 };
 
 function formatAltitude(km: number): string {
@@ -103,12 +103,38 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
         <Summary label="Highest weekly mean" value={formatAltitude(chart.maxAltitude)} />
       </div>
 
+      {active ? (
+        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted">Week</dt>
+            <dd className="mt-0.5 font-medium text-foreground">{formatWeek(active.weekStart)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Mean altitude</dt>
+            <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+              {formatAltitude(active.altitudeKm)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted">Records in week</dt>
+            <dd className="mt-0.5 font-medium tabular-nums text-foreground">{active.samples}</dd>
+          </div>
+          <div className="sm:col-span-3">
+            <dt className="text-muted">Epoch span</dt>
+            <dd className="mt-0.5 break-all font-mono text-xs text-foreground">
+              {active.firstEpoch}
+              {active.lastEpoch !== active.firstEpoch ? ` → ${active.lastEpoch}` : ""}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
+
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
           aria-label="Weekly mean altitude from the first archived OMM to the last"
-          className="h-auto w-full min-w-[36rem] text-foreground"
+          className="h-auto w-full text-foreground"
           onMouseLeave={() => setActiveIndex(points.length - 1)}
           onMouseMove={(event) => {
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -197,32 +223,6 @@ export function AltitudeChart({ noradId }: { noradId: number }) {
           ) : null}
         </svg>
       </div>
-
-      {active ? (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-muted">Week</dt>
-            <dd className="mt-0.5 font-medium text-foreground">{formatWeek(active.weekStart)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Mean altitude</dt>
-            <dd className="mt-0.5 font-medium tabular-nums text-foreground">
-              {formatAltitude(active.altitudeKm)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Records in week</dt>
-            <dd className="mt-0.5 font-medium tabular-nums text-foreground">{active.samples}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Epoch span</dt>
-            <dd className="mt-0.5 break-all font-mono text-xs text-foreground">
-              {active.firstEpoch}
-              {active.lastEpoch !== active.firstEpoch ? ` → ${active.lastEpoch}` : ""}
-            </dd>
-          </div>
-        </dl>
-      ) : null}
     </div>
   );
 }
