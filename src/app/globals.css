@@ -45,6 +45,19 @@ html {
   background-color: #000000;
 }
 
+/* Keep keyboard focus below the fixed archive header. */
+html:has(.archive-scroll),
+.archive-scroll {
+  scroll-padding-top: 5rem;
+}
+
+@media (max-width: 639px) {
+  html:has(.archive-scroll),
+  .archive-scroll {
+    scroll-padding-top: 7rem;
+  }
+}
+
 /* Thai text reads better without Latin-style letter-spacing. */
 html[lang="th"],
 html[lang="th"] * {

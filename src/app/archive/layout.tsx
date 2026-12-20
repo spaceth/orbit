@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function ArchiveLayout({ children }: { children: React.ReactNode }) {
   return (
     <LocaleProvider forcedLocale="en">
-      <div className="min-h-dvh overflow-auto bg-background text-foreground">{children}</div>
+      <div className="archive-scroll min-h-dvh overflow-auto bg-background text-foreground">{children}</div>
     </LocaleProvider>
   );
 }
