@@ -38,9 +38,7 @@ class SqliteStatement implements D1PreparedStatement {
   }
 }
 
-export function createTestDb(): D1DatabaseLike {
-  const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+function wrapSqlite(db: DatabaseSync): D1DatabaseLike {
   return {
     prepare(query: string) {
       return new SqliteStatement(db, query);
@@ -53,4 +51,14 @@ export function createTestDb(): D1DatabaseLike {
       return results;
     },
   };
+}
+
+export function createTestDb(): D1DatabaseLike {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  return wrapSqlite(db);
+}
+
+export function createEmptyTestDb(): D1DatabaseLike {
+  return wrapSqlite(new DatabaseSync(":memory:"));
 }
