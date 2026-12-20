@@ -55,7 +55,7 @@ export function ArchiveOverview({ host }: { host: string }) {
   const legacy = satellites.filter((satellite) => satellite.legacy);
 
   return (
-    <div className="space-y-8">
+    <div className="grid gap-8 lg:grid-cols-2">
       <SatelliteGroup host={host} title="In Orbit" satellites={active} />
       {legacy.length > 0 ? <SatelliteGroup host={host} title="Legacy" satellites={legacy} /> : null}
     </div>

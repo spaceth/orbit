@@ -34,8 +34,8 @@ export function ArchiveShell({
         Visualization
       </a>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-20 pb-28 max-sm:pt-28">
-        <div className="glass-panel archive-panel my-auto flex flex-col gap-6 p-5">
+      <main className="flex w-full flex-1 flex-col px-5 pt-20 pb-28 max-sm:pt-28 md:px-8">
+        <div className="glass-panel archive-panel flex w-full flex-col gap-6 p-5 md:p-6">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
