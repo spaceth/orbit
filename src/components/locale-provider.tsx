@@ -26,6 +26,7 @@ interface LocaleContextValue {
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
+const FORCED_LOCALE_ATTR = "data-forced-locale";
 
 function readStoredLocale(): Locale {
   if (typeof window === "undefined") {
@@ -36,27 +37,47 @@ function readStoredLocale(): Locale {
   return stored && isLocale(stored) ? stored : DEFAULT_LOCALE;
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
+export function LocaleProvider({
+  children,
+  forcedLocale,
+}: {
+  children: ReactNode;
+  forcedLocale?: Locale;
+}) {
   const [locale, setLocaleState] = useState<Locale>(() =>
-    typeof window === "undefined" ? DEFAULT_LOCALE : readStoredLocale(),
+    forcedLocale ?? (typeof window === "undefined" ? DEFAULT_LOCALE : readStoredLocale()),
   );
+  const activeLocale = forcedLocale ?? locale;
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-  }, [locale]);
+    if (forcedLocale) {
+      document.documentElement.setAttribute(FORCED_LOCALE_ATTR, forcedLocale);
+      document.documentElement.lang = forcedLocale;
+      return () => {
+        document.documentElement.removeAttribute(FORCED_LOCALE_ATTR);
+        document.documentElement.lang = readStoredLocale();
+      };
+    }
+
+    const locked = document.documentElement.getAttribute(FORCED_LOCALE_ATTR);
+    document.documentElement.lang = locked && isLocale(locked) ? locked : activeLocale;
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, activeLocale);
+  }, [activeLocale, forcedLocale]);
 
   const setLocale = useCallback((next: Locale) => {
+    if (forcedLocale) {
+      return;
+    }
     setLocaleState(next);
-  }, []);
+  }, [forcedLocale]);
 
   const value = useMemo(
     () => ({
-      locale,
+      locale: activeLocale,
       setLocale,
-      ui: getUiText(locale),
+      ui: getUiText(activeLocale),
     }),
-    [locale, setLocale],
+    [activeLocale, setLocale],
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;

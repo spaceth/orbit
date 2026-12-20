@@ -3,32 +3,21 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { archiveSatelliteHref } from "@/lib/archive/paths";
+import { getPurposeLabel } from "@/lib/localization";
+import { getSatelliteByNoradId } from "@/lib/satellites";
+
 interface SatelliteSummary {
   noradId: number;
   name: string;
-  objectId: string | null;
-  earliestEpoch: string | null;
-  latestEpoch: string | null;
   recordCount: number;
-  lastSuccessAt: string | null;
-  dataAgeSeconds: number | null;
-  status: string;
 }
 
-function formatAge(seconds: number | null): string {
-  if (seconds === null) {
-    return "—";
-  }
-  if (seconds < 3600) {
-    return `${Math.floor(seconds / 60)} min`;
-  }
-  if (seconds < 86400) {
-    return `${(seconds / 3600).toFixed(1)} h`;
-  }
-  return `${(seconds / 86400).toFixed(1)} d`;
+function ommCountLabel(count: number): string {
+  return count === 1 ? "1 OMM" : `${count} OMMs`;
 }
 
-export function ArchiveOverview() {
+export function ArchiveOverview({ host }: { host: string }) {
   const [satellites, setSatellites] = useState<SatelliteSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,45 +42,43 @@ export function ArchiveOverview() {
   }
 
   if (loading) {
-    return <p className="text-sm text-muted">Loading archive coverage…</p>;
+    return (
+      <div className="space-y-3">
+        <div className="h-6 w-40 animate-pulse bg-surface-skeleton" />
+        <div className="h-4 w-28 animate-pulse bg-surface-skeleton" />
+      </div>
+    );
   }
 
   return (
-    <div className="overflow-x-auto border border-white/15">
-      <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-        <thead className="bg-white/5 text-[10px] uppercase tracking-[0.14em] text-muted">
-          <tr>
-            <th className="px-3 py-2 font-medium">Satellite</th>
-            <th className="px-3 py-2 font-medium">NORAD</th>
-            <th className="px-3 py-2 font-medium">International designator</th>
-            <th className="px-3 py-2 font-medium">Earliest epoch (UTC)</th>
-            <th className="px-3 py-2 font-medium">Latest epoch (UTC)</th>
-            <th className="px-3 py-2 font-medium">Records</th>
-            <th className="px-3 py-2 font-medium">Last collection</th>
-            <th className="px-3 py-2 font-medium">Data age</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {satellites.map((satellite) => (
-            <tr key={satellite.noradId} className="border-t border-white/10 hover:bg-white/5">
-              <td className="px-3 py-2">
-                <Link href={`/archive/satellites/${satellite.noradId}`} className="hover:underline">
-                  {satellite.name}
-                </Link>
-              </td>
-              <td className="px-3 py-2 font-mono tabular-nums">{satellite.noradId}</td>
-              <td className="px-3 py-2 font-mono">{satellite.objectId ?? "—"}</td>
-              <td className="px-3 py-2 font-mono">{satellite.earliestEpoch ?? "—"}</td>
-              <td className="px-3 py-2 font-mono">{satellite.latestEpoch ?? "—"}</td>
-              <td className="px-3 py-2 font-mono tabular-nums">{satellite.recordCount}</td>
-              <td className="px-3 py-2 font-mono">{satellite.lastSuccessAt ?? "—"}</td>
-              <td className="px-3 py-2 font-mono">{formatAge(satellite.dataAgeSeconds)}</td>
-              <td className="px-3 py-2">{satellite.status}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <section>
+      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">
+        <span>In Orbit</span>
+        <span className="font-normal tracking-normal text-muted normal-case">{satellites.length}</span>
+      </div>
+      <ul className="mt-4 space-y-1">
+        {satellites.map((satellite) => {
+          const catalog = getSatelliteByNoradId(satellite.noradId);
+          return (
+            <li key={satellite.noradId}>
+              <Link
+                href={archiveSatelliteHref(host, satellite.noradId)}
+                className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface-hover"
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium text-foreground">{satellite.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {catalog ? getPurposeLabel("en", catalog.purpose) : `NORAD ${satellite.noradId}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums text-muted">
+                  {ommCountLabel(satellite.recordCount)}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

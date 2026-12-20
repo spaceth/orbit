@@ -1,8 +1,10 @@
 import { getArchiveDb } from "@/lib/archive/cloudflare";
 import { jsonError, jsonOk, rateLimit } from "@/lib/archive/http";
-import { getCoverage, getSchedule, listSatellites } from "@/lib/archive/queries";
-import { getArchiveRegistry } from "@/lib/archive/registry";
-import { syncRegistry } from "@/lib/ingest/store";
+import {
+  isMissingArchiveSchema,
+  loadArchiveOverview,
+  uninitializedArchiveOverview,
+} from "@/lib/archive/overview";
 
 export const dynamic = "force-dynamic";
 
@@ -15,65 +17,18 @@ export async function GET(request: Request) {
     return jsonError(429, "Rate limit exceeded");
   }
 
-  const uninitialized = () =>
-    jsonOk({
-      satellites: getArchiveRegistry().map((satellite) => ({
-        noradId: satellite.noradId,
-        name: satellite.name,
-        slug: satellite.slug,
-        objectId: satellite.objectId ?? null,
-        archiveEnabled: satellite.archiveEnabled,
-        trackingEnabled: satellite.trackingEnabled,
-        recordCount: 0,
-        earliestEpoch: null,
-        latestEpoch: null,
-        lastSuccessAt: null,
-        dataAgeSeconds: null,
-        status: "uninitialized",
-      })),
-    });
-
   const db = await getArchiveDb();
   if (!db) {
-    return uninitialized();
+    return jsonOk({ satellites: uninitializedArchiveOverview() });
   }
 
   try {
-    const existing = await listSatellites(db);
-    if (existing.length < getArchiveRegistry().length) {
-      await syncRegistry(db, new Date().toISOString());
-    }
-  } catch {
-    return uninitialized();
-  }
-
-  try {
-    const rows = await listSatellites(db);
-    const satellites = await Promise.all(
-      rows.map(async (row) => {
-        const coverage = await getCoverage(db, row.norad_id);
-        const schedule = await getSchedule(db, row.norad_id);
-        const latestUs = coverage?.latest_us ?? null;
-        return {
-          noradId: row.norad_id,
-          name: row.name,
-          slug: row.slug,
-          objectId: row.object_id,
-          archiveEnabled: row.archive_enabled === 1,
-          trackingEnabled: row.tracking_enabled === 1,
-          recordCount: coverage?.record_count ?? 0,
-          earliestEpoch: coverage?.earliest_epoch ?? null,
-          latestEpoch: coverage?.latest_epoch ?? null,
-          lastSuccessAt: schedule?.last_success_at ?? null,
-          dataAgeSeconds:
-            latestUs === null ? null : Math.max(0, Math.floor((Date.now() * 1000 - latestUs) / 1_000_000)),
-          status: (coverage?.record_count ?? 0) > 0 ? "active" : "awaiting-first-record",
-        };
-      }),
-    );
-
+    const satellites = await loadArchiveOverview(db);
     return jsonOk({ satellites }, { cacheSeconds: 60 });
-  } catch {
-    return uninitialized();
+  } catch (error) {
+    if (isMissingArchiveSchema(error)) {
+      return jsonOk({ satellites: uninitializedArchiveOverview() });
+    }
+    return jsonError(503, "Archive overview is unavailable");
   }
 }

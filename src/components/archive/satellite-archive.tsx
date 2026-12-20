@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { ArchiveChevron } from "@/components/archive/archive-chevron";
+import { ArchiveSatelliteInfo } from "@/components/archive/satellite-info";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
 import { downloadBlob, buildZip } from "@/lib/archive/zip";
 import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
@@ -25,7 +27,6 @@ interface ArchiveRecord {
   inclination: number;
   bstar: number;
   gp: Record<string, string | number>;
-  rawSource?: string | null;
 }
 
 interface SatelliteInfo {
@@ -77,6 +78,10 @@ function toSource(record: ArchiveRecord, noradId: number): SourceOmm {
   };
 }
 
+function ommFilename(noradId: number, epoch: string): string {
+  return `${noradId}_${epoch.replace(/[:.]/g, "")}.omm`;
+}
+
 export function SatelliteArchive({ noradId }: { noradId: string }) {
   const id = Number(noradId);
   const [info, setInfo] = useState<SatelliteInfo | null>(null);
@@ -85,9 +90,10 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   const [offset, setOffset] = useState(0);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [inspect, setInspect] = useState<ArchiveRecord | null>(null);
+  const [recordsOpen, setRecordsOpen] = useState(true);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [openRecordId, setOpenRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
   const limit = 50;
 
   const query = useMemo(() => {
@@ -122,42 +128,9 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Load failed"));
   }, [id, query]);
 
-  const downloadRecord = (record: ArchiveRecord, format: "json" | "kvn" | "csv") => {
+  const downloadRecord = (record: ArchiveRecord) => {
     const gp = normalizeGp(record.gp as unknown as GpRecord);
-    if (format === "json") {
-      downloadBlob(
-        new Blob([`${JSON.stringify(record.gp, null, 2)}\n`], { type: "application/json" }),
-        `${id}_${record.epoch.replace(/[:.]/g, "")}_gp.json`,
-      );
-      return;
-    }
-    if (format === "kvn") {
-      downloadBlob(new Blob([serializeOmmKvn(gp)], { type: "text/plain" }), `${id}_${record.epoch.replace(/[:.]/g, "")}.omm`);
-      return;
-    }
-    downloadBlob(
-      new Blob([record.rawSource ?? ""], { type: "text/csv" }),
-      `${id}_${record.epoch.replace(/[:.]/g, "")}_gp.csv`,
-    );
-  };
-
-  const downloadRange = async () => {
-    setDownloadError(null);
-    try {
-      const payload = await fetchAllOmmHistory<ArchiveRecord>(id, {
-        from: from || undefined,
-        to: to || undefined,
-      });
-      const zip = buildZip(
-        payload.records.map((record) => ({
-          name: `${id}_${record.epoch.replace(/[:.]/g, "")}_r${record.revision}.json`,
-          content: `${JSON.stringify(record.gp, null, 2)}\n`,
-        })),
-      );
-      downloadBlob(zip, `${id}_omm_gp_json.zip`);
-    } catch (reason: unknown) {
-      setDownloadError(reason instanceof Error ? reason.message : "Unable to download the selected range");
-    }
+    downloadBlob(new Blob([serializeOmmKvn(gp)], { type: "text/plain" }), ommFilename(id, record.epoch));
   };
 
   if (error) {
@@ -166,108 +139,169 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="grid gap-2 text-sm">
-        <p>
-          <span className="text-muted">Satellite </span>
-          {info?.name ?? "—"}
-        </p>
-        <p className="font-mono text-xs">
-          NORAD {id} · {info?.objectId ?? "UNKNOWN"} · {info?.recordCount ?? 0} records ·{" "}
-          {info?.earliestEpoch ?? "—"} → {info?.latestEpoch ?? "—"} UTC
-        </p>
-      </section>
+      <ArchiveSatelliteInfo
+        noradId={id}
+        fallbackName={info?.name}
+        latestEpoch={info?.latestEpoch}
+      />
 
-      <section className="flex flex-wrap items-end gap-3 text-xs">
-        <label className="flex flex-col gap-1">
-          From (UTC)
-          <input
-            className="border border-white/15 bg-black px-2 py-1 font-mono"
-            value={from}
-            onChange={(event) => {
-              setOffset(0);
-              setFrom(event.target.value);
-            }}
-            placeholder="2026-12-01T00:00:00Z"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          To (UTC)
-          <input
-            className="border border-white/15 bg-black px-2 py-1 font-mono"
-            value={to}
-            onChange={(event) => {
-              setOffset(0);
-              setTo(event.target.value);
-            }}
-            placeholder="2026-12-07T00:00:00Z"
-          />
-        </label>
-        <button className="border border-white/15 px-3 py-1" onClick={() => void downloadRange()}>
-          Download range as GP JSON ZIP
+      <section>
+        <button
+          type="button"
+          onClick={() => setRecordsOpen((value) => !value)}
+          className="flex w-full items-center gap-1.5 text-left text-xs font-medium uppercase tracking-[0.14em] text-panel-heading transition-colors hover:text-foreground"
+          aria-expanded={recordsOpen}
+        >
+          <ArchiveChevron expanded={recordsOpen} />
+          Records
+          <span className="ml-auto font-normal tracking-normal text-muted normal-case">
+            {info?.recordCount ?? total}
+          </span>
         </button>
-        {downloadError ? <p className="text-error">{downloadError}</p> : null}
-      </section>
 
-      <div className="overflow-x-auto border border-white/15">
-        <table className="w-full min-w-[800px] text-left text-xs">
-          <thead className="bg-white/5 text-[10px] uppercase tracking-[0.14em] text-muted">
-            <tr>
-              <th className="px-3 py-2">Epoch (UTC)</th>
-              <th className="px-3 py-2">First observed</th>
-              <th className="px-3 py-2">n (rev/d)</th>
-              <th className="px-3 py-2">e</th>
-              <th className="px-3 py-2">i (deg)</th>
-              <th className="px-3 py-2">BSTAR</th>
-              <th className="px-3 py-2">Rev</th>
-              <th className="px-3 py-2">Source</th>
-              <th className="px-3 py-2">Download</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((record) => (
-              <tr key={record.id} className="border-t border-white/10">
-                <td className="px-3 py-2 font-mono">
-                  <button className="hover:underline" onClick={() => setInspect(record)}>
-                    {record.epoch}
-                  </button>
-                </td>
-                <td className="px-3 py-2 font-mono">{record.firstSeenAt}</td>
-                <td className="px-3 py-2 font-mono tabular-nums">{record.meanMotion}</td>
-                <td className="px-3 py-2 font-mono tabular-nums">{record.eccentricity}</td>
-                <td className="px-3 py-2 font-mono tabular-nums">{record.inclination}</td>
-                <td className="px-3 py-2 font-mono tabular-nums">{record.bstar}</td>
-                <td className="px-3 py-2 font-mono">{record.revision}</td>
-                <td className="px-3 py-2">{record.source}</td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-2">
-                    <button onClick={() => downloadRecord(record, "json")}>JSON</button>
-                    <button onClick={() => downloadRecord(record, "kvn")}>KVN</button>
-                    <button onClick={() => downloadRecord(record, "csv")}>CSV</button>
+        {recordsOpen ? (
+          <div className="mt-4 flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setFilterOpen((value) => !value)}
+              className="flex items-center gap-1.5 self-start text-xs text-muted transition-colors hover:text-foreground"
+              aria-expanded={filterOpen}
+            >
+              <ArchiveChevron expanded={filterOpen} />
+              Filter by date
+            </button>
+            {filterOpen ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  From (UTC)
+                  <input
+                    className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
+                    value={from}
+                    onChange={(event) => {
+                      setOffset(0);
+                      setFrom(event.target.value);
+                    }}
+                    placeholder="2026-12-01T00:00:00Z"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  To (UTC)
+                  <input
+                    className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
+                    value={to}
+                    onChange={(event) => {
+                      setOffset(0);
+                      setTo(event.target.value);
+                    }}
+                    placeholder="2026-12-07T00:00:00Z"
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            <div className="space-y-1">
+              {records.length === 0 ? (
+                <p className="px-2 py-2 text-sm text-muted">No records in this range.</p>
+              ) : null}
+              {records.map((record) => {
+                const open = openRecordId === record.id;
+                return (
+                  <div key={record.id} className="rounded-xl">
+                    <div className="flex flex-col gap-2 rounded-xl px-2 py-2 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => setOpenRecordId(open ? null : record.id)}
+                        className="flex min-w-0 flex-1 items-start gap-2 text-left sm:items-center"
+                        aria-expanded={open}
+                      >
+                        <span className="mt-0.5 sm:mt-0">
+                          <ArchiveChevron expanded={open} />
+                        </span>
+                        <span className="break-all font-mono text-sm text-foreground">{record.epoch}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => downloadRecord(record)}
+                        className="round-control pressable ml-6 shrink-0 self-start px-3 py-1 text-sm text-foreground sm:ml-0 sm:self-auto"
+                      >
+                        Download
+                      </button>
+                    </div>
+                    {open ? (
+                      <dl className="mx-2 mb-2 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-surface-hover px-3 py-3 text-sm">
+                        <div>
+                          <dt className="text-muted">First observed</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.firstSeenAt}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Revision</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.revision}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Mean motion</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.meanMotion} rev/d
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Inclination</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.inclination}°
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">Eccentricity</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.eccentricity}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">BSTAR</dt>
+                          <dd className="mt-0.5 font-medium tabular-nums text-foreground">
+                            {record.bstar}
+                          </dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-muted">Source</dt>
+                          <dd className="mt-0.5 font-medium text-foreground">
+                            {record.source === "celestrak-gp-csv" ? "CelesTrak" : record.source}
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : null}
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                );
+              })}
+            </div>
 
-      <div className="flex gap-3 text-xs">
-        <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>
-          Previous
-        </button>
-        <span className="font-mono text-muted">
-          {total === 0 ? "0 of 0" : `${offset + 1}–${Math.min(offset + limit, total)} of ${total}`}
-        </span>
-        <button disabled={offset + limit >= total} onClick={() => setOffset(offset + limit)}>
-          Next
-        </button>
-      </div>
-
-      {inspect ? (
-        <pre className="overflow-auto border border-white/15 p-3 font-mono text-[11px]">
-          {JSON.stringify(inspect.gp, null, 2)}
-        </pre>
-      ) : null}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={offset === 0}
+                onClick={() => setOffset(Math.max(0, offset - limit))}
+                className="round-control pressable px-3 py-1 text-sm text-foreground disabled:opacity-30"
+              >
+                Previous
+              </button>
+              <span className="font-mono text-xs text-muted">
+                {total === 0 ? "0 of 0" : `${offset + 1}–${Math.min(offset + limit, total)} of ${total}`}
+              </span>
+              <button
+                type="button"
+                disabled={offset + limit >= total}
+                onClick={() => setOffset(offset + limit)}
+                className="round-control pressable px-3 py-1 text-sm text-foreground disabled:opacity-30"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       <OemPanel
         noradId={id}
@@ -296,6 +330,7 @@ function OemPanel({
   coverageStart: string;
   coverageEnd: string;
 }) {
+  const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [stepOverride, setStepOverride] = useState<string | null>(null);
@@ -388,76 +423,89 @@ function OemPanel({
   };
 
   return (
-    <section className="flex flex-col gap-4 border border-white/15 p-4">
-      <h2 className="text-sm font-medium">Generate CCSDS OEM</h2>
-      <p className="whitespace-pre-wrap text-xs text-muted">{DISCLOSURE}</p>
-      <label className="flex items-center gap-2 text-xs">
-        <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
-        I understand this disclosure.
-      </label>
-      <div className="grid gap-3 text-xs sm:grid-cols-2">
-        <label className="flex flex-col gap-1">
-          Start (UTC)
-          <input className="border border-white/15 bg-black px-2 py-1 font-mono" value={startValue} onChange={(event) => setStart(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          End (UTC)
-          <input className="border border-white/15 bg-black px-2 py-1 font-mono" value={endValue} onChange={(event) => setEnd(event.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          Step (seconds)
-          <input
-            className="border border-white/15 bg-black px-2 py-1 font-mono"
-            value={step}
-            onChange={(event) => setStepOverride(event.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          Reconstruction method
-          <select className="border border-white/15 bg-black px-2 py-1" value={method} onChange={(event) => setMethod(event.target.value as ReconstructionMethod)}>
-            <option value="nearest">Nearest epoch SGP4 (reference)</option>
-            <option value="quintic">Bidirectional quintic blending (experimental)</option>
-            <option value="previous">Previous epoch SGP4</option>
-          </select>
-        </label>
-      </div>
-      <p className="text-xs text-muted">
-        Nearest-epoch SGP4 preserves individual element-set models and may jump at switches.
-        Quintic blending is a smooth reconstruction heuristic, not precise orbit determination.
-        Previous-epoch SGP4 is forward-only and is not a knowledge-cutoff replay unless records
-        are filtered by first observation time.
-      </p>
-      <label className="flex items-center gap-2 text-xs">
-        <input type="checkbox" checked={allowExtrapolation} onChange={(event) => setAllowExtrapolation(event.target.checked)} />
-        Allow extrapolation outside archive coverage
-      </label>
-      {coverageStart && coverageStart === coverageEnd ? (
-        <p className="text-xs text-muted">
-          Only one archived epoch is available. A single state at that epoch can be generated
-          without extrapolation. A time range needs the extrapolation option.
-        </p>
+    <section>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center gap-1.5 text-left text-xs font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:text-foreground"
+        aria-expanded={open}
+      >
+        <ArchiveChevron expanded={open} />
+        Generate OEM
+      </button>
+      {open ? (
+        <div className="mt-4 flex flex-col gap-4">
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{DISCLOSURE}</p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />
+            I understand this disclosure.
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Start (UTC)
+              <input className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground" value={startValue} onChange={(event) => setStart(event.target.value)} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              End (UTC)
+              <input className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground" value={endValue} onChange={(event) => setEnd(event.target.value)} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Step (seconds)
+              <input
+                className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
+                value={step}
+                onChange={(event) => setStepOverride(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-muted">
+              Reconstruction method
+              <select className="round-control bg-black px-3 py-1.5 text-sm text-foreground" value={method} onChange={(event) => setMethod(event.target.value as ReconstructionMethod)}>
+                <option value="nearest">Nearest epoch SGP4</option>
+                <option value="quintic">Bidirectional quintic blending</option>
+                <option value="previous">Previous epoch SGP4</option>
+              </select>
+            </label>
+          </div>
+          <p className="text-sm leading-relaxed text-muted">
+            Nearest-epoch SGP4 preserves individual element-set models and may jump at switches.
+            Quintic blending is a smooth reconstruction heuristic, not precise orbit determination.
+            Previous-epoch SGP4 is forward-only and is not a knowledge-cutoff replay unless records
+            are filtered by first observation time.
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={allowExtrapolation} onChange={(event) => setAllowExtrapolation(event.target.checked)} />
+            Allow extrapolation outside archive coverage
+          </label>
+          {coverageStart && coverageStart === coverageEnd ? (
+            <p className="text-sm text-muted">
+              Only one archived epoch is available. A single state at that epoch can be generated
+              without extrapolation. A time range needs the extrapolation option.
+            </p>
+          ) : null}
+          <p className="font-mono text-xs text-muted">
+            Estimated states: {count || "—"} · estimated size: {count ? `${Math.ceil(estimateOemBytes(count) / 1024)} KiB` : "—"}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className="round-control pressable px-3 py-1 text-sm text-foreground" onClick={() => void generate()}>
+              Generate OEM
+            </button>
+            <button
+              type="button"
+              className="round-control pressable px-3 py-1 text-sm text-muted"
+              onClick={() => {
+                workerRef.current?.terminate();
+                workerRef.current = null;
+                setProgress(null);
+                setMessage("OEM generation cancelled.");
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+          {progress ? <p className="font-mono text-xs">{progress}</p> : null}
+          {message ? <p className="text-sm">{message}</p> : null}
+        </div>
       ) : null}
-      <p className="font-mono text-xs">
-        Estimated states: {count || "—"} · estimated size: {count ? `${Math.ceil(estimateOemBytes(count) / 1024)} KiB` : "—"}
-      </p>
-      <div className="flex gap-3 text-xs">
-        <button className="border border-white/15 px-3 py-1" onClick={() => void generate()}>
-          Generate OEM
-        </button>
-        <button
-          className="border border-white/15 px-3 py-1"
-          onClick={() => {
-            workerRef.current?.terminate();
-            workerRef.current = null;
-            setProgress(null);
-            setMessage("OEM generation cancelled.");
-          }}
-        >
-          Cancel
-        </button>
-      </div>
-      {progress ? <p className="font-mono text-xs">{progress}</p> : null}
-      {message ? <p className="text-xs">{message}</p> : null}
     </section>
   );
 }

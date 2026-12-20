@@ -41,6 +41,24 @@ export async function syncRegistry(db: D1DatabaseLike, nowIso: string): Promise<
       .bind(satellite.noradId, nowIso, satellite.archiveEnabled ? 1 : 0)
       .run();
   }
+
+  const activeIds = getArchiveRegistry().map((satellite) => satellite.noradId);
+  if (activeIds.length === 0) {
+    return;
+  }
+  const placeholders = activeIds.map(() => "?").join(", ");
+  await db
+    .prepare(
+      `UPDATE satellites
+       SET archive_enabled = 0, tracking_enabled = 0, updated_at = ?
+       WHERE norad_id NOT IN (${placeholders})`,
+    )
+    .bind(nowIso, ...activeIds)
+    .run();
+  await db
+    .prepare(`UPDATE ingestion_schedule SET enabled = 0 WHERE norad_id NOT IN (${placeholders})`)
+    .bind(...activeIds)
+    .run();
 }
 
 export async function insertValidatedOmm(
