@@ -65,7 +65,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <link rel="stylesheet" href="https://use.typekit.net/ayj4ilb.css" />
       </head>
-      <body className="h-full overflow-hidden font-sans">
+      <body className="h-full font-sans">
         <GoogleAnalytics />
         <LocaleProvider>{children}</LocaleProvider>
       </body>

@@ -84,14 +84,20 @@ OMM is the snapshot. SGP4 is the calculator. satellite.js runs that calculator i
 
 ## Where the OMM comes from
 
-Orbit loads GP data from **[CelesTrak](https://celestrak.org/)** (`gp.php`, JSON, looked up by NORAD ID).
+A Cloudflare Worker collects CelesTrak GP records for the project registry and stores them in D1. The tracker route `/api/omm/[id]` reads the latest valid archived OMM for registered satellites. It does not call CelesTrak on every page view.
 
-The server route is `/api/omm/[id]`. It only fetches IDs that are in the project’s satellite list, so the route stays limited to those spacecraft. A fresh record is kept for about an hour. An orbit snapshot is still useful an hour later, and the cache keeps the page from asking CelesTrak on every visit.
+Lookup order for a registered satellite:
 
-If CelesTrak is unreachable, Orbit uses the copy in `src/data/omm-fallback.json`.
+1. Latest valid archived OMM
+2. Last known cached OMM
+3. Bundled `src/data/omm-fallback.json`
+4. Existing error handling
 
-1. The server tries CelesTrak first, then returns the bundled record for that satellite.
-2. If the browser cannot reach the server route, it uses the same bundled record, so the globe can keep moving offline.
+If the browser cannot reach the server route, it still uses the bundled record, so the globe can keep moving offline.
+
+My Satellites objects are not archive targets. Those lookups use a separate two-hour cache.
+
+An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co` after deployment. It is not linked from this tracker. See `docs/ARCHITECTURE.md`.
 
 An error with **Try again** appears when both the live record and the bundled copy are missing. To refresh the bundled file from CelesTrak, about once a week:
 
@@ -191,7 +197,7 @@ Update these lists in `src/data/satellites.ts` and `src/data/legacy-satellites.t
 
 These are the sources behind the globe, the sky, and the satellite list. A license is named when the publisher states one.
 
-**[CelesTrak](https://celestrak.org/)** supplies the GP orbit snapshots, as OMM JSON, and the bundled copy in `src/data/omm-fallback.json` comes from the same feed. CelesTrak does not publish a named data license. Its stated aim is to keep the data freely available, and reuse follows the [usage policy](https://celestrak.org/usage-policy.php): download only the records you need, and not more often than the data is updated.
+**[CelesTrak](https://celestrak.org/)** supplies the GP orbit snapshots. Scheduled collection uses GP CSV, and the bundled copy in `src/data/omm-fallback.json` comes from the same feed. CelesTrak does not publish a named data license. Its stated aim is to keep the data freely available, and reuse follows the [usage policy](https://celestrak.org/usage-policy.php): download only the records you need, and not more often than the data is updated.
 
 **[Natural Earth](https://www.naturalearthdata.com/)** 1:10m land, through the [world-atlas](https://github.com/topojson/world-atlas) file `land-10m.json`, is the coastline mesh in `public/data/land-mesh.bin`. Natural Earth is in the **public domain**. [Terms of use](https://www.naturalearthdata.com/about/terms-of-use/). Credit is not required.
 
@@ -205,20 +211,21 @@ The **place list** in `src/data/cities.json` is compiled for Orbit from the publ
 
 ## Tech stack
 
-**Next.js** is the site framework: the pages, and the server route that fetches OMM data. **React** is the interface. **TypeScript** is the language. **Three.js** and **React Three Fiber** draw the globe. **satellite.js** runs SGP4. **Tailwind CSS** styles the panels.
+**Next.js** is the site framework: the pages, and the server route that serves OMM data. **React** is the interface. **TypeScript** is the language. **Three.js** and **React Three Fiber** draw the globe. **satellite.js** runs SGP4. **Tailwind CSS** styles the panels. **Cloudflare Workers**, **D1**, and **Cron Triggers** collect and serve the archive.
 
 ## Run it
 
 ```bash
 npm install
+npm run db:migrate:local
 npm run dev
 ```
 
-For production:
-
 ```bash
+npm test
 npm run build
-npm run start
 ```
+
+Cloudflare preview and production steps are in `docs/CLOUDFLARE-DEPLOYMENT.md`.
 
 Orbit takes a labeled orbit snapshot and turns it into a globe you can turn, scrub, and stand on, so anyone can see where Thai satellites are above Earth.
