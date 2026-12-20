@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { SiteFooter } from "@/components/site-footer";
 import { SpaceTHLogo } from "@/components/spaceth-logo";
 import { archiveOverviewHref, visualizationHref } from "@/lib/archive/paths";
 
@@ -33,8 +34,8 @@ export function ArchiveShell({
         Visualization
       </a>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-20 pb-10 max-sm:pt-28">
-        <div className="my-auto flex flex-col gap-6">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pt-20 pb-24 max-sm:pt-28">
+        <div className="glass-panel archive-panel my-auto flex flex-col gap-6 p-5">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
@@ -77,6 +78,7 @@ export function ArchiveShell({
           {children}
         </div>
       </main>
+      <SiteFooter placement="page" />
     </div>
   );
 }

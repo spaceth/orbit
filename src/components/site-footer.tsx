@@ -3,7 +3,7 @@
 import { useLocale } from "@/components/locale-provider";
 import { formatTemplate, UI_TEXT } from "@/lib/localization";
 
-export function SiteFooter() {
+export function SiteFooter({ placement = "overlay" }: { placement?: "overlay" | "page" }) {
   const { ui } = useLocale();
   const year = new Date().getFullYear();
 
@@ -11,8 +11,9 @@ export function SiteFooter() {
     <footer
       className={[
         "z-10 flex items-center justify-between gap-3 px-5 text-[10px] text-muted max-sm:text-[9px]",
-        "max-sm:absolute max-sm:bottom-full max-sm:left-0 max-sm:right-0 max-sm:mb-2",
-        "sm:fixed sm:bottom-3 sm:left-0 sm:right-0",
+        placement === "page"
+          ? "fixed right-0 bottom-3 left-0"
+          : "max-sm:absolute max-sm:bottom-full max-sm:left-0 max-sm:right-0 max-sm:mb-2 sm:fixed sm:bottom-3 sm:left-0 sm:right-0",
       ].join(" ")}
     >
       <p className="pointer-events-none min-w-0 uppercase tracking-[0.14em] max-sm:normal-case max-sm:tracking-normal">

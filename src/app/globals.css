@@ -49,6 +49,7 @@ html {
 html:has(.archive-scroll),
 .archive-scroll {
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: 3rem;
 }
 
 @media (max-width: 639px) {
@@ -124,6 +125,11 @@ button:active:not(:disabled) {
   box-shadow: var(--material-shadow);
 }
 
+/* Archive uses the visualization panel box, including on small screens. */
+.archive-panel.glass-panel {
+  border-radius: 0;
+}
+
 .round-control {
   border: 1px solid var(--material-edge);
   border-radius: 999px;
@@ -170,6 +176,14 @@ button:active:not(:disabled) {
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  .archive-panel.glass-panel {
+    background: #000000b8;
+    border-color: var(--material-edge);
+    box-shadow: var(--material-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
   }
 
   .satellite-shell {
