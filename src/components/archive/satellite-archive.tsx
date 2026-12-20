@@ -104,6 +104,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [openRecordId, setOpenRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recordsError, setRecordsError] = useState<string | null>(null);
   const limit = 50;
 
   const query = useMemo(() => {
@@ -134,8 +135,11 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
       .then((payload) => {
         setRecords(payload.records);
         setTotal(payload.total);
+        setRecordsError(null);
       })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Load failed"));
+      .catch((reason: unknown) =>
+        setRecordsError(reason instanceof Error ? reason.message : "Load failed"),
+      );
   }, [id, query]);
 
   const downloadRecord = (record: ArchiveRecord) => {
@@ -249,7 +253,8 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
             ) : null}
 
             <div className="space-y-1">
-              {records.length === 0 ? (
+              {recordsError ? <p className="px-2 py-2 text-sm text-error">{recordsError}</p> : null}
+              {!recordsError && records.length === 0 ? (
                 <p className="px-2 py-2 text-sm text-muted">No records in this range.</p>
               ) : null}
               {records.map((record) => {
