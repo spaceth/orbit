@@ -2,7 +2,7 @@
 
 import { CopyNoradId } from "@/components/copy-norad-id";
 import { OperationCounter } from "@/components/operation-counter";
-import { getSatelliteDescription } from "@/data/satellite-i18n";
+import { getLegacySatelliteDescription, getSatelliteDescription } from "@/data/satellite-i18n";
 import { getPurposeLabel } from "@/lib/localization";
 import { formatLaunchDate } from "@/lib/operation-time";
 import { getArchiveCatalogSatellite } from "@/lib/satellites";
@@ -19,7 +19,10 @@ export function ArchiveSatelliteInfo({
   const satellite = getArchiveCatalogSatellite(noradId);
   const ended = satellite && "endOfMission" in satellite ? satellite.endOfMission : undefined;
   const name = satellite?.name ?? fallbackName ?? `NORAD ${noradId}`;
-  const description = getSatelliteDescription("en", noradId);
+  const description =
+    satellite && "endOfMission" in satellite
+      ? getLegacySatelliteDescription("en", satellite.id)
+      : getSatelliteDescription("en", noradId);
 
   return (
     <section>
