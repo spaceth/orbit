@@ -5,7 +5,7 @@ import { OperationCounter } from "@/components/operation-counter";
 import { getSatelliteDescription } from "@/data/satellite-i18n";
 import { getPurposeLabel } from "@/lib/localization";
 import { formatLaunchDate } from "@/lib/operation-time";
-import { getSatelliteByNoradId } from "@/lib/satellites";
+import { getArchiveCatalogSatellite } from "@/lib/satellites";
 
 export function ArchiveSatelliteInfo({
   noradId,
@@ -16,14 +16,16 @@ export function ArchiveSatelliteInfo({
   fallbackName?: string;
   latestEpoch?: string | null;
 }) {
-  const satellite = getSatelliteByNoradId(noradId);
+  const satellite = getArchiveCatalogSatellite(noradId);
+  const ended = satellite && "endOfMission" in satellite ? satellite.endOfMission : undefined;
   const name = satellite?.name ?? fallbackName ?? `NORAD ${noradId}`;
   const description = getSatelliteDescription("en", noradId);
 
   return (
     <section>
       <h2 className="text-2xl font-semibold tracking-tight text-foreground">{name}</h2>
-      {satellite?.launchDate ? <OperationCounter launchDate={satellite.launchDate} /> : null}
+      {satellite?.launchDate && !ended ? <OperationCounter launchDate={satellite.launchDate} /> : null}
+      {ended ? <p className="mt-1 text-sm text-muted">End of mission {ended}</p> : null}
       {satellite ? (
         <p className="mt-1 text-sm text-muted">{getPurposeLabel("en", satellite.purpose)}</p>
       ) : null}

@@ -33,7 +33,7 @@ Registered satellites:
 
 The tracker does not call CelesTrak for registered satellites.
 
-My Satellites objects are not archive targets. They use a separate two-hour lookup cache. Legacy satellites are excluded from collection and from the archive browser.
+My Satellites objects are not archive targets. They use a separate two-hour lookup cache. Legacy satellites are listed in the archive browser. They are not collected on the live schedule.
 
 ## Database
 

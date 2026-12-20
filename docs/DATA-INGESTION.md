@@ -12,7 +12,7 @@ CSV is used because the current CelesTrak usage policy asks clients to prefer CS
 
 ## Registry
 
-Archive targets come from the in-orbit registry in `src/data/satellites.ts`. Legacy satellites and My Satellites entries are not added. A satellite removed from that registry is disabled on the next sync and is no longer collected.
+Archive targets come from the in-orbit registry in `src/data/satellites.ts` and the legacy registry in `src/data/legacy-satellites.ts`. My Satellites entries are not added. Live collection runs only for in-orbit satellites. A satellite removed from both registries is disabled on the next sync.
 
 ## Schedule
 

@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 
 import { archiveSatelliteHref } from "@/lib/archive/paths";
 import { getPurposeLabel } from "@/lib/localization";
-import { getSatelliteByNoradId } from "@/lib/satellites";
+import { getArchiveCatalogSatellite } from "@/lib/satellites";
 
 interface SatelliteSummary {
   noradId: number;
   name: string;
   recordCount: number;
+  legacy?: boolean;
 }
 
 function ommCountLabel(count: number): string {
@@ -50,15 +51,35 @@ export function ArchiveOverview({ host }: { host: string }) {
     );
   }
 
+  const active = satellites.filter((satellite) => !satellite.legacy);
+  const legacy = satellites.filter((satellite) => satellite.legacy);
+
+  return (
+    <div className="space-y-8">
+      <SatelliteGroup host={host} title="In Orbit" satellites={active} />
+      {legacy.length > 0 ? <SatelliteGroup host={host} title="Legacy" satellites={legacy} /> : null}
+    </div>
+  );
+}
+
+function SatelliteGroup({
+  host,
+  title,
+  satellites,
+}: {
+  host: string;
+  title: string;
+  satellites: SatelliteSummary[];
+}) {
   return (
     <section>
       <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">
-        <span>In Orbit</span>
+        <span>{title}</span>
         <span className="font-normal tracking-normal text-muted normal-case">{satellites.length}</span>
       </div>
       <ul className="mt-4 space-y-1">
         {satellites.map((satellite) => {
-          const catalog = getSatelliteByNoradId(satellite.noradId);
+          const catalog = getArchiveCatalogSatellite(satellite.noradId);
           return (
             <li key={satellite.noradId}>
               <Link
