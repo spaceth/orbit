@@ -52,7 +52,7 @@ html:has(.archive-scroll),
   scroll-padding-bottom: 3rem;
 }
 
-@media (max-width: 639px) {
+@media not (min-width: 40rem) {
   html:has(.archive-scroll),
   .archive-scroll {
     scroll-padding-top: 7rem;
