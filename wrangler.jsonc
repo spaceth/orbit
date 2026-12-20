@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "orbit",
   "main": "./custom-worker.ts",
+  "workers_dev": true,
   "upload_source_maps": true,
   "compatibility_date": "2026-12-20",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -33,6 +34,7 @@
   "env": {
     "production": {
       "name": "orbit",
+      "workers_dev": true,
       "vars": {
         "ARCHIVE_HOST": "data.orbit.spaceth.co"
       },
