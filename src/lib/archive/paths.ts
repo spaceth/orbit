@@ -14,5 +14,13 @@ export function archiveSatelliteHref(host: string, noradId: number | string): st
 }
 
 export function visualizationHref(host: string): string {
-  return isArchiveHost(host) ? "https://orbit.spaceth.co/" : "/";
+  const hostname = host.split(":")[0]?.toLowerCase() ?? "";
+  const port = host.includes(":") ? host.slice(host.indexOf(":")) : "";
+  if (hostname === "data.orbit.spaceth.co") {
+    return "https://orbit.spaceth.co/";
+  }
+  if (hostname === "data.orbit.localhost") {
+    return `http://localhost${port}/`;
+  }
+  return "/";
 }

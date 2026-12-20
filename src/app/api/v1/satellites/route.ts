@@ -41,7 +41,7 @@ export async function GET(request: Request) {
   try {
     await syncRegistry(db, new Date().toISOString());
   } catch {
-    return uninitialized();
+    // A failed registry write must not hide coverage that is already stored.
   }
 
   try {
@@ -72,6 +72,6 @@ export async function GET(request: Request) {
 
     return jsonOk({ satellites }, { cacheSeconds: 60 });
   } catch {
-    return uninitialized();
+    return jsonError(503, "Archive overview is unavailable");
   }
 }
