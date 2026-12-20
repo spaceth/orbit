@@ -24,17 +24,17 @@ export function ArchiveShell({
     <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
       <div
         aria-hidden
-        className="fixed inset-x-0 top-0 z-20 h-[4.5rem] bg-background max-sm:h-[6.75rem]"
+        className="fixed inset-x-0 top-0 z-20 h-[4.5rem] bg-background"
       />
       <SpaceTHLogo />
       <a
         href={backHref}
-        className="round-control pressable fixed top-5 left-5 z-30 px-3 py-1 text-xs text-foreground transition-opacity hover:opacity-70 max-sm:top-14"
+        className="round-control pressable fixed top-5 left-5 z-30 px-3 py-1 text-xs text-foreground transition-opacity hover:opacity-70 max-sm:top-[1.15rem] max-sm:left-3 max-sm:px-2 max-sm:py-0.5 max-sm:text-[10px] max-[22.5rem]:left-2 max-[22.5rem]:px-1.5 max-[22.5rem]:text-[9px]"
       >
         Visualization
       </a>
 
-      <main className="flex w-full flex-1 flex-col px-5 pt-20 pb-28 max-sm:pt-28 md:px-8">
+      <main className="flex w-full flex-1 flex-col px-5 pt-20 pb-28 md:px-8">
         <div className="glass-panel archive-panel flex w-full flex-col gap-6 p-5 md:p-6">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-1.5">
