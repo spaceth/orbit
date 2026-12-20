@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { LocaleToggle } from "@/components/locale-toggle";
 import { SpaceTHLogo } from "@/components/spaceth-logo";
 import { archiveOverviewHref, visualizationHref } from "@/lib/archive/paths";
 
@@ -21,7 +20,7 @@ export function ArchiveShell({
   const backHref = visualizationHref(host);
 
   return (
-    <div className="relative min-h-dvh bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
       <SpaceTHLogo />
       <a
         href={backHref}
@@ -29,52 +28,53 @@ export function ArchiveShell({
       >
         Visualization
       </a>
-      <div className="fixed top-5 right-5 z-30 max-sm:top-14">
-        <LocaleToggle />
-      </div>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 pt-20 pb-16 max-sm:pt-28">
-        <nav aria-label="Breadcrumb" className="text-xs text-muted">
-          <ol className="flex flex-wrap items-center gap-1.5">
-            <li>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 py-10 max-sm:pt-24">
+        <div className="my-auto flex flex-col gap-4">
+          <nav
+            aria-label="Breadcrumb"
+            className="rounded-xl border border-[var(--material-edge)] px-3 py-2 text-xs text-muted"
+          >
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li>
+                {satelliteName ? (
+                  <Link href={overviewHref} className="transition-colors hover:text-foreground">
+                    Archive
+                  </Link>
+                ) : (
+                  <span className="text-foreground">Archive</span>
+                )}
+              </li>
               {satelliteName ? (
-                <Link href={overviewHref} className="transition-colors hover:text-foreground">
-                  Archive
-                </Link>
-              ) : (
-                <span className="text-foreground">Archive</span>
-              )}
-            </li>
-            {satelliteName ? (
-              <>
-                <li aria-hidden className="text-muted">
-                  /
-                </li>
-                <li className="text-foreground">{satelliteName}</li>
-              </>
-            ) : null}
-          </ol>
-        </nav>
+                <>
+                  <li aria-hidden className="text-muted">
+                    /
+                  </li>
+                  <li className="text-foreground">{satelliteName}</li>
+                </>
+              ) : null}
+            </ol>
+          </nav>
 
-        {title ? (
-          <header className="flex flex-col gap-2">
-            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
-              Orbit Data Archive
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {title ? (
+            <header className="flex flex-col gap-2">
+              <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+                Orbit Data Archive
+              </p>
+              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+              <p className="text-sm leading-relaxed text-muted">
+                Historical orbital mean-element records for Thai satellites.
+              </p>
+            </header>
+          ) : (
             <p className="text-sm leading-relaxed text-muted">
-              Historical orbital mean-element records for Thai satellites. Ephemerides are
-              generated locally in the browser and are not stored by Spaceth.
+              Historical orbital mean-element records for this satellite. Download a record as a
+              CCSDS OMM file.
             </p>
-          </header>
-        ) : (
-          <p className="text-sm leading-relaxed text-muted">
-            Historical orbital mean-element records for this satellite. Download a record as
-            a CCSDS OMM file.
-          </p>
-        )}
+          )}
 
-        {children}
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { LocaleProvider } from "@/components/locale-provider";
+
 export const metadata: Metadata = {
   title: "Orbit Data Archive — Spaceth",
   description:
@@ -14,8 +16,8 @@ export const metadata: Metadata = {
 
 export default function ArchiveLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh overflow-auto bg-background text-foreground">
-      {children}
-    </div>
+    <LocaleProvider forcedLocale="en">
+      <div className="min-h-dvh overflow-auto bg-background text-foreground">{children}</div>
+    </LocaleProvider>
   );
 }

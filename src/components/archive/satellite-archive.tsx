@@ -145,7 +145,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
         latestEpoch={info?.latestEpoch}
       />
 
-      <section>
+      <section className="rounded-xl border border-[var(--material-edge)] px-3 py-3">
         <button
           type="button"
           onClick={() => setRecordsOpen((value) => !value)}
@@ -199,15 +199,15 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
               </div>
             ) : null}
 
-            <div className="space-y-1">
+            <div className="overflow-hidden rounded-xl border border-[var(--material-edge)]">
               {records.length === 0 ? (
-                <p className="px-2 py-2 text-sm text-muted">No records in this range.</p>
+                <p className="px-3 py-3 text-sm text-muted">No records in this range.</p>
               ) : null}
               {records.map((record) => {
                 const open = openRecordId === record.id;
                 return (
-                  <div key={record.id} className="rounded-xl">
-                    <div className="flex flex-col gap-2 rounded-xl px-2 py-2 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center">
+                  <div key={record.id} className="border-b border-[var(--material-edge)] last:border-b-0">
+                    <div className="flex flex-col gap-2 px-3 py-3 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center">
                       <button
                         type="button"
                         onClick={() => setOpenRecordId(open ? null : record.id)}
@@ -228,7 +228,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
                       </button>
                     </div>
                     {open ? (
-                      <dl className="mx-2 mb-2 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-surface-hover px-3 py-3 text-sm">
+                      <dl className="mx-3 mb-3 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-surface-hover px-3 py-3 text-sm">
                         <div>
                           <dt className="text-muted">First observed</dt>
                           <dd className="mt-0.5 font-medium tabular-nums text-foreground">
@@ -423,7 +423,7 @@ function OemPanel({
   };
 
   return (
-    <section>
+    <section className="rounded-xl border border-[var(--material-edge)] px-3 py-3">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
