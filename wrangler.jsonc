@@ -21,32 +21,16 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "orbit-archive-dev",
-      "database_id": "39a0ec94-7097-4db1-8fcc-9e4af845e73e",
-      "migrations_dir": "migrations"
+      "database_name": "orbit-archive-prod",
+      "database_id": "defc2768-7a24-44ad-8ef4-9712f5e0fa86",
+      "migrations_dir": "migrations",
+      "remote": true
     }
   ],
   "vars": {
     "ARCHIVE_HOST": "data.orbit.spaceth.co"
   },
   "env": {
-    "preview": {
-      "name": "orbit-preview",
-      "vars": {
-        "ARCHIVE_HOST": "data.orbit.spaceth.co"
-      },
-      "triggers": {
-        "crons": ["*/5 * * * *"]
-      },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "orbit-archive-preview",
-          "database_id": "2ce33054-0daf-424d-8f6a-705af03e8ee4",
-          "migrations_dir": "migrations"
-        }
-      ]
-    },
     "production": {
       "name": "orbit",
       "vars": {
@@ -60,7 +44,8 @@
           "binding": "DB",
           "database_name": "orbit-archive-prod",
           "database_id": "defc2768-7a24-44ad-8ef4-9712f5e0fa86",
-          "migrations_dir": "migrations"
+          "migrations_dir": "migrations",
+          "remote": true
         }
       ],
       "routes": [

@@ -32,8 +32,10 @@ npx wrangler d1 execute orbit-archive-prod --remote --file backup.sql
 
 R2 is not required at the current archive size. Add it later only if raw off-database backups become necessary.
 
-## Local database
+## Live database
+
+Local development and production both use `orbit-archive-prod`. Do not create a local D1 database.
 
 ```bash
-npm run db:migrate:local
+npm run db:migrate:prod
 ```

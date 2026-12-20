@@ -31,4 +31,4 @@ A record is new only when `norad_id + elements_hash` is unseen. `ELEMENT_SET_NO`
 
 ## Historical import
 
-Use `scripts/import-historical-omm.mjs` as a starting point. Imported rows must set `import_kind = historical_import`. `first_seen_at` is the import time, not a fabricated observation time. The bundled fallback file must never be imported as a newly observed solution.
+Use `scripts/import-historical-omm.mjs` as a starting point. Apply the reviewed SQL to the live database with `wrangler d1 execute orbit-archive-prod --remote`. Imported rows must set `import_kind = historical_import`. `first_seen_at` is the import time, not a fabricated observation time. The bundled fallback file must never be imported as a newly observed solution.

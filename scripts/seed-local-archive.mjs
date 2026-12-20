@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-console.log("Apply migrations first:");
-console.log("  npm run db:migrate:local");
-console.log("Then run the Worker preview or trigger a local scheduled ingest.");
-console.log("The bundled omm-fallback.json is never imported as an observed archive record.");
+console.error("Orbit does not use a local D1 database.");
+console.error("Local development reads the live orbit-archive-prod database.");
+console.error("Apply schema changes with: npm run db:migrate:prod");
+process.exit(1);

@@ -84,7 +84,7 @@ OMM is the snapshot. SGP4 is the calculator. satellite.js runs that calculator i
 
 ## Where the OMM comes from
 
-A Cloudflare Worker collects CelesTrak GP records for the project registry and stores them in D1. The tracker route `/api/omm/[id]` reads the latest valid archived OMM for registered satellites. It does not call CelesTrak on every page view.
+A Cloudflare Worker collects CelesTrak GP records for the in-orbit registry and stores them in the live D1 database `orbit-archive-prod`. The tracker route `/api/omm/[id]` reads the latest valid archived OMM for registered satellites. It does not call CelesTrak on every page view. Local development uses that same live database. There is no local D1 copy.
 
 Lookup order for a registered satellite:
 
@@ -97,7 +97,7 @@ If the browser cannot reach the server route, it still uses the bundled record, 
 
 My Satellites objects are not archive targets. Those lookups use a separate two-hour cache.
 
-An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co` after deployment. It is not linked from this tracker. See `docs/ARCHITECTURE.md`.
+An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co`. It is not linked from the tracker. The archive lists only in-orbit satellites, shows how many OMMs are stored for each one, and downloads a selected record as a `.omm` file. OEM files are generated in the browser and are not stored. Legacy satellites are not collected and are not listed in the archive. See `docs/ARCHITECTURE.md`.
 
 An error with **Try again** appears when both the live record and the bundled copy are missing. To refresh the bundled file from CelesTrak, about once a week:
 
@@ -209,23 +209,66 @@ The **Moon** is not a downloaded catalog. `src/lib/moon.ts` computes a low-preci
 
 The **place list** in `src/data/cities.json` is compiled for Orbit from the published coordinates of those sites. **My location** uses the position the browser reports. The **satellite registry**, including the Thai and English descriptions, is written for Orbit in `src/data/satellites.ts`, `src/data/legacy-satellites.ts`, `src/data/future-satellites.ts`, and `src/data/satellite-i18n.ts`.
 
+## Architecture
+
+One Cloudflare Worker, `orbit`, serves both sites:
+
+1. `orbit.spaceth.co` — the satellite tracker.
+2. `data.orbit.spaceth.co` — the unlisted historical OMM archive.
+
+The Worker runs on a five-minute Cron Trigger, reads CelesTrak GP CSV for the in-orbit registry, and writes new records to D1. The tracker and the archive read that live database. The backend stores orbital mean elements. It does not generate or store Cartesian state histories.
+
+```
+CelesTrak GP CSV
+  -> scheduled Worker
+  -> D1 orbit-archive-prod
+  -> /api/omm/[id] for the tracker
+  -> /api/v1 and /archive for the archive
+  -> browser SGP4 and OEM download
+```
+
+Production deploys come from the `main` branch. A commit on `main` builds the Worker and deploys it. Details are in `docs/ARCHITECTURE.md` and `docs/CLOUDFLARE-DEPLOYMENT.md`.
+
 ## Tech stack
 
-**Next.js** is the site framework: the pages, and the server route that serves OMM data. **React** is the interface. **TypeScript** is the language. **Three.js** and **React Three Fiber** draw the globe. **satellite.js** runs SGP4. **Tailwind CSS** styles the panels. **Cloudflare Workers**, **D1**, and **Cron Triggers** collect and serve the archive.
+**Next.js** is the site framework: the pages, and the server route that serves OMM data. **React** is the interface. **TypeScript** is the language. **Three.js** and **React Three Fiber** draw the globe. **satellite.js** runs SGP4. **Tailwind CSS** styles the panels. **Cloudflare Workers**, **D1**, and **Cron Triggers** collect and serve the archive. **OpenNext** adapts the Next.js build for the Worker.
 
-## Run it
+## Develop
+
+Use Node.js 22. Local development talks to the live D1 database. Do not create a local D1 database, and do not run a local migration.
 
 ```bash
 npm install
-npm run db:migrate:local
+npx wrangler login
 npm run dev
+```
+
+`wrangler login` lets the local server read and write `orbit-archive-prod`. The tracker is at `http://localhost:3000`. The archive is at `http://localhost:3000/archive`.
+
+Because this is the live archive, a local request can update the same records the public sites read. Schema changes are applied to the live database with:
+
+```bash
+npm run db:migrate:prod
 ```
 
 ```bash
 npm test
+npm run typecheck
 npm run build
 ```
 
-Cloudflare preview and production steps are in `docs/CLOUDFLARE-DEPLOYMENT.md`.
+## Deploy
+
+Production is the `orbit` Worker. It uses D1 `orbit-archive-prod` and the custom domains `orbit.spaceth.co` and `data.orbit.spaceth.co`.
+
+Deploy from `main`. A commit or merge to `main` starts the production build and deploy. Other branches do not deploy production.
+
+To deploy the current checkout by hand:
+
+```bash
+npx wrangler login
+npm run db:migrate:prod
+npm run deploy
+```
 
 Orbit takes a labeled orbit snapshot and turns it into a globe you can turn, scrub, and stand on, so anyone can see where Thai satellites are above Earth.

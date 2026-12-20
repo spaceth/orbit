@@ -22,8 +22,8 @@ const retrievedAt = new Date().toISOString();
 
 console.log("-- Historical OMM import. Provenance: historical_import");
 console.log(`-- Generated ${retrievedAt}`);
-console.log("-- Apply with: wrangler d1 execute <database> --local --file import.sql");
-console.log("-- Review every statement before applying to a remote database.");
+console.log("-- Apply with: wrangler d1 execute orbit-archive-prod --remote --file import.sql");
+console.log("-- Review every statement before applying to the live database.");
 console.log(`-- Source file: ${input}`);
 console.log(`-- Bytes: ${raw.length}`);
 console.log("-- Convert records with the application validator before insert.");

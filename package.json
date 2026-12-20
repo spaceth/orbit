@@ -9,11 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --env production",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env production",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "db:migrate:local": "wrangler d1 migrations apply orbit-archive-dev --local",
-    "db:migrate:preview": "wrangler d1 migrations apply orbit-archive-preview --remote --env preview",
     "db:migrate:prod": "wrangler d1 migrations apply orbit-archive-prod --remote --env production",
     "update-omm-fallback": "node scripts/update-omm-fallback.mjs",
     "build-land-mesh": "node scripts/build-land-mesh.mjs"
