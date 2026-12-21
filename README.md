@@ -97,7 +97,7 @@ If the browser cannot reach the server route, it still uses the bundled record, 
 
 My Satellites objects are not archive targets. Those lookups use a separate two-hour cache.
 
-An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co`. It is not linked from the tracker. The archive lists in-orbit and legacy satellites on the left of one panel. Selecting a satellite shows its overview, data source, and mean-altitude history on the right, with records that can be sorted by epoch and downloaded as a `.omm` file. The altitude history uses hours, days, or weeks according to the archived span. OEM files are generated in the browser and are not stored. Legacy satellites are listed in the archive and are not collected on the live schedule. See `docs/ARCHITECTURE.md`.
+An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co`. It is not linked from the tracker. The archive lists in-orbit and legacy satellites in one panel. On a wide screen the list stays on the left. On a narrow screen the list and the selected satellite each fill the panel. Selecting a satellite shows its overview, data source, and mean-altitude history, with records that can be sorted by epoch and downloaded as a `.omm` file. The altitude history uses hours, days, or weeks according to the archived span. OEM files are generated in the browser and are not stored. Legacy satellites are listed in the archive and are not collected on the live schedule. See `docs/ARCHITECTURE.md`.
 
 An error with **Try again** appears when both the live record and the bundled copy are missing. To refresh the bundled file from CelesTrak, about once a week:
 

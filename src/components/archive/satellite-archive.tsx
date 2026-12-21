@@ -94,7 +94,13 @@ function ommFilename(noradId: number, epoch: string): string {
   return `${noradId}_${epoch.replace(/[:.]/g, "")}.omm`;
 }
 
-export function SatelliteArchive({ noradId }: { noradId: string }) {
+export function SatelliteArchive({
+  noradId,
+  onShowSatellites,
+}: {
+  noradId: string;
+  onShowSatellites?: () => void;
+}) {
   const id = Number(noradId);
   const [info, setInfo] = useState<SatelliteInfo | null>(null);
   const [records, setRecords] = useState<ArchiveRecord[]>([]);
@@ -167,6 +173,15 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
         aria-label="Satellite archive"
         className="flex shrink-0 gap-1 overflow-x-auto"
       >
+        {onShowSatellites ? (
+          <button
+            type="button"
+            onClick={onShowSatellites}
+            className="round-control shrink-0 px-2.5 py-0.5 text-[10px] text-muted transition-colors hover:text-foreground md:hidden"
+          >
+            Satellites
+          </button>
+        ) : null}
         {TABS.map((item) => {
           const selected = tab === item.id;
           return (

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { ArchiveSatelliteList, type SatelliteSummary } from "@/components/archive/archive-overview";
 import { SatelliteArchive } from "@/components/archive/satellite-archive";
-import { archiveSatelliteHref } from "@/lib/archive/paths";
+import { archiveOverviewHref, archiveSatelliteHref } from "@/lib/archive/paths";
 
 export function ArchiveBrowser({
   host,
@@ -39,9 +39,17 @@ export function ArchiveBrowser({
     router.push(archiveSatelliteHref(host, noradId));
   };
 
+  const showSatellites = () => {
+    router.push(archiveOverviewHref(host));
+  };
+
   return (
-    <div className="grid min-h-0 flex-1 grid-rows-[minmax(7.5rem,28%)_minmax(0,1fr)] gap-3 md:grid-cols-[16.5rem_minmax(0,1fr)] md:grid-rows-1 md:gap-0">
-      <aside className="min-h-0 overflow-y-auto overscroll-contain md:border-r md:border-[var(--material-edge)] md:pr-4">
+    <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[16.5rem_minmax(0,1fr)] md:gap-0">
+      <aside
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain md:block md:border-r md:border-[var(--material-edge)] md:pr-4 ${
+          selectedNoradId ? "hidden" : "block"
+        }`}
+      >
         {error ? <p className="text-sm text-error">{error}</p> : null}
         {loading ? (
           <div className="space-y-3">
@@ -58,11 +66,19 @@ export function ArchiveBrowser({
         ) : null}
       </aside>
 
-      <section className="min-h-0 overflow-y-auto overscroll-contain md:pl-5">
+      <section
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain md:block md:pl-5 ${
+          selectedNoradId ? "block" : "hidden"
+        }`}
+      >
         {selectedNoradId ? (
-          <SatelliteArchive key={selectedNoradId} noradId={String(selectedNoradId)} />
+          <SatelliteArchive
+            key={selectedNoradId}
+            noradId={String(selectedNoradId)}
+            onShowSatellites={showSatellites}
+          />
         ) : (
-          <p className="text-sm text-muted">Select a satellite to see its archive.</p>
+          <p className="hidden text-sm text-muted md:block">Select a satellite to see its archive.</p>
         )}
       </section>
     </div>
