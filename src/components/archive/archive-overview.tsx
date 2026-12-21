@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { getPurposeLabel } from "@/lib/localization";
 import { getArchiveCatalogSatellite } from "@/lib/satellites";
 
@@ -69,28 +71,57 @@ function SatelliteGroup({
           const selected = selectedNoradId === satellite.noradId;
           return (
             <li key={satellite.noradId}>
-              <button
-                type="button"
-                onClick={() => onSelect(satellite.noradId)}
-                aria-pressed={selected}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1 text-left transition-colors ${
-                  selected ? "bg-surface-active" : "hover:bg-surface-hover"
-                }`}
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">{satellite.name}</span>
-                  <span className="mt-0.5 hidden text-xs text-muted md:block">
-                    {catalog ? getPurposeLabel("en", catalog.purpose) : `NORAD ${satellite.noradId}`}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-muted">
-                  {ommCountLabel(satellite.recordCount)}
-                </span>
-              </button>
+              <SatelliteButton
+                selected={selected}
+                onSelect={() => onSelect(satellite.noradId)}
+                name={satellite.name}
+                detail={catalog ? getPurposeLabel("en", catalog.purpose) : `NORAD ${satellite.noradId}`}
+                count={ommCountLabel(satellite.recordCount)}
+              />
             </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+function SatelliteButton({
+  selected,
+  onSelect,
+  name,
+  detail,
+  count,
+}: {
+  selected: boolean;
+  onSelect: () => void;
+  name: string;
+  detail: string;
+  count: string;
+}) {
+  const ref = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (selected) {
+      ref.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selected]);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={`flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1 text-left transition-colors ${
+        selected ? "bg-surface-active" : "hover:bg-surface-hover"
+      }`}
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-foreground">{name}</span>
+        <span className="mt-0.5 hidden text-xs text-muted md:block">{detail}</span>
+      </span>
+      <span className="shrink-0 text-xs tabular-nums text-muted">{count}</span>
+    </button>
   );
 }
