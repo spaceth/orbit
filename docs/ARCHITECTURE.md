@@ -41,4 +41,4 @@ The live database is `orbit-archive-prod`. Production and local development both
 
 ## Hosts
 
-The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is unlisted, `noindex`, and is not linked from the tracker. The archive is English-only. Each satellite page can download one stored record as a `.omm` file. The satellite page also shows a weekly mean-altitude history from the first archived OMM to the last.
+The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is unlisted, `noindex`, and is not linked from the tracker. The archive is English-only. The browser is one fixed panel: satellites stay on the left, and the selected satellite’s overview, altitude history, records, and OEM tools appear on the right. Records can be listed in ascending or descending epoch order. The altitude history uses hours, days, or weeks according to the archived span. Each satellite page can download one stored record as a `.omm` file.

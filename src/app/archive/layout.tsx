@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
+import { ArchiveApp } from "@/components/archive/archive-app";
 import { LocaleProvider } from "@/components/locale-provider";
 
 export const metadata: Metadata = {
@@ -14,10 +16,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ArchiveLayout({ children }: { children: React.ReactNode }) {
+export default async function ArchiveLayout({ children }: { children: React.ReactNode }) {
+  const host = (await headers()).get("host") ?? "";
   return (
     <LocaleProvider forcedLocale="en">
-      <div className="archive-scroll min-h-dvh overflow-auto bg-background text-foreground">{children}</div>
+      <div className="archive-scroll h-dvh overflow-hidden bg-background text-foreground">
+        <ArchiveApp host={host} />
+        {children}
+      </div>
     </LocaleProvider>
   );
 }

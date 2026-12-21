@@ -1,7 +1,7 @@
 import { isNoradId } from "@/lib/celestrak/policy";
 import { getArchiveDb } from "@/lib/archive/cloudflare";
 import { jsonError, jsonOk, rateLimit } from "@/lib/archive/http";
-import { getCoverage, getSatellite, getSchedule } from "@/lib/archive/queries";
+import { getCoverage, getSatellite, getSchedule, listOmmSources } from "@/lib/archive/queries";
 import { getArchiveSatellite } from "@/lib/archive/registry";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export async function GET(
     const row = await getSatellite(db, id);
     const coverage = await getCoverage(db, id);
     const schedule = await getSchedule(db, id);
+    const sources = await listOmmSources(db, id);
     return jsonOk({
       satellite: {
         noradId: id,
@@ -46,6 +47,11 @@ export async function GET(
         latestEpoch: coverage?.latest_epoch ?? null,
         lastSuccessAt: schedule?.last_success_at ?? null,
         status: (coverage?.record_count ?? 0) > 0 ? "active" : "awaiting-first-record",
+        sources: sources.map((entry) => ({
+          source: entry.source,
+          importKind: entry.import_kind,
+          recordCount: entry.record_count,
+        })),
       },
     });
   } catch {

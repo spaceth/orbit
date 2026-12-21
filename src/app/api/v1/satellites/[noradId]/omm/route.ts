@@ -68,6 +68,11 @@ export async function GET(
   );
   const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0) || 0);
   const includeAdjacent = url.searchParams.get("adjacent") === "1";
+  const orderParam = url.searchParams.get("order");
+  if (orderParam && orderParam !== "asc" && orderParam !== "desc") {
+    return jsonError(400, "order must be asc or desc");
+  }
+  const order = orderParam === "desc" ? "desc" : "asc";
 
   const db = await getArchiveDb();
   if (!db) {
@@ -80,6 +85,7 @@ export async function GET(
     limit,
     offset,
     includeAdjacent,
+    order,
   });
 
   return jsonOk({
@@ -87,6 +93,7 @@ export async function GET(
     total: history.total,
     limit,
     offset,
+    order,
     records: history.records.map(serialize),
     previous: history.previous ? serialize(history.previous) : null,
     next: history.next ? serialize(history.next) : null,

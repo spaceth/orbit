@@ -121,6 +121,7 @@ button:active:not(:disabled) {
 /* Archive uses the visualization panel box, including on small screens. */
 .archive-panel.glass-panel {
   border-radius: 0;
+  height: 100%;
 }
 
 .round-control {

@@ -1,5 +1,5 @@
 import { isNoradId } from "@/lib/celestrak/policy";
-import { weeklyMeanAltitude } from "@/lib/archive/altitude";
+import { meanAltitudeHistory } from "@/lib/archive/altitude";
 import { getArchiveDb } from "@/lib/archive/cloudflare";
 import { jsonError, jsonOk, rateLimit } from "@/lib/archive/http";
 import { listAltitudeSamples } from "@/lib/archive/queries";
@@ -27,7 +27,7 @@ export async function GET(
 
   try {
     const rows = await listAltitudeSamples(db, Number(noradId));
-    const points = weeklyMeanAltitude(
+    const history = meanAltitudeHistory(
       rows.map((row) => ({
         epochUnixUs: row.epoch_unix_us,
         epoch: row.original_epoch_string,
@@ -38,8 +38,8 @@ export async function GET(
     return jsonOk(
       {
         noradId: Number(noradId),
-        interval: "week",
-        points,
+        interval: history.interval,
+        points: history.points,
       },
       { cacheSeconds: 60 },
     );

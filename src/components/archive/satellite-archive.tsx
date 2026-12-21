@@ -36,14 +36,16 @@ interface SatelliteInfo {
   recordCount: number;
   earliestEpoch: string | null;
   latestEpoch: string | null;
+  sources?: Array<{ source: string; importKind: string; recordCount: number }>;
 }
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "altitude", label: "Altitude" },
   { id: "records", label: "Records" },
   { id: "oem", label: "OEM" },
 ] as const;
+
+type RecordOrder = "asc" | "desc";
 
 type ArchiveTab = (typeof TABS)[number]["id"];
 
@@ -100,6 +102,7 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   const [offset, setOffset] = useState(0);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [order, setOrder] = useState<RecordOrder>("asc");
   const [tab, setTab] = useState<ArchiveTab>("overview");
   const [filterOpen, setFilterOpen] = useState(false);
   const [openRecordId, setOpenRecordId] = useState<string | null>(null);
@@ -108,11 +111,15 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   const limit = 50;
 
   const query = useMemo(() => {
-    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    const params = new URLSearchParams({
+      limit: String(limit),
+      offset: String(offset),
+      order,
+    });
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     return params.toString();
-  }, [from, to, offset]);
+  }, [from, to, offset, order]);
 
   useEffect(() => {
     void fetch(`/api/v1/satellites/${id}`)
@@ -154,11 +161,11 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+    <div className="flex min-h-0 flex-col gap-4">
       <div
         role="tablist"
         aria-label="Satellite archive"
-        className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+        className="flex shrink-0 gap-1 overflow-x-auto"
       >
         {TABS.map((item) => {
           const selected = tab === item.id;
@@ -171,15 +178,15 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
               aria-selected={selected}
               aria-controls={`archive-panel-${item.id}`}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 rounded-xl px-3 py-2 text-left text-sm transition-colors ${
+              className={`round-control shrink-0 px-2.5 py-0.5 text-[10px] transition-colors ${
                 selected
-                  ? "bg-surface-active text-foreground"
-                  : "text-muted hover:bg-surface-hover hover:text-foreground"
+                  ? "bg-surface-active font-medium text-foreground"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {item.label}
               {item.id === "records" ? (
-                <span className="ml-2 font-mono text-xs text-muted">{info?.recordCount ?? total}</span>
+                <span className="ml-1.5 font-mono text-[10px] text-muted">{info?.recordCount ?? total}</span>
               ) : null}
             </button>
           );
@@ -188,17 +195,20 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
 
       <div className="min-w-0">
         {tab === "overview" ? (
-          <div role="tabpanel" id="archive-panel-overview" aria-labelledby="archive-tab-overview">
+          <div
+            role="tabpanel"
+            id="archive-panel-overview"
+            aria-labelledby="archive-tab-overview"
+            className="flex flex-col gap-6"
+          >
             <ArchiveSatelliteInfo
               noradId={id}
               fallbackName={info?.name}
               latestEpoch={info?.latestEpoch}
+              earliestEpoch={info?.earliestEpoch}
+              recordCount={info?.recordCount}
+              sources={info?.sources}
             />
-          </div>
-        ) : null}
-
-        {tab === "altitude" ? (
-          <div role="tabpanel" id="archive-panel-altitude" aria-labelledby="archive-tab-altitude">
             <AltitudeChart noradId={id} />
           </div>
         ) : null}
@@ -225,6 +235,34 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
               <ArchiveChevron expanded={filterOpen} />
               Filter by date
             </button>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Record order">
+              {(
+                [
+                  ["asc", "Ascending"],
+                  ["desc", "Descending"],
+                ] as const
+              ).map(([value, label]) => {
+                const selected = order === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setOffset(0);
+                      setOrder(value);
+                    }}
+                    className={`round-control px-2.5 py-0.5 text-[10px] transition-colors ${
+                      selected
+                        ? "bg-surface-active font-medium text-foreground"
+                        : "text-muted hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
             {filterOpen ? (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-xs text-muted">
@@ -324,7 +362,11 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
                         <div className="col-span-2 lg:col-span-3">
                           <dt className="text-muted">Source</dt>
                           <dd className="mt-0.5 font-medium text-foreground">
-                            {record.source === "celestrak-gp-csv" ? "CelesTrak" : record.source}
+                            {record.source === "celestrak-gp-csv"
+                              ? "CelesTrak"
+                              : record.source === "spacetrack-tle"
+                                ? "Space-Track"
+                                : record.source}
                           </dd>
                         </div>
                       </dl>
@@ -368,7 +410,9 @@ export function SatelliteArchive({ noradId }: { noradId: string }) {
             noradId={id}
             satelliteName={info?.name ?? `NORAD ${id}`}
             objectId={info?.objectId ?? undefined}
-            latestMeanMotion={records[records.length - 1]?.meanMotion ?? 15}
+            latestMeanMotion={
+              (order === "desc" ? records[0]?.meanMotion : records[records.length - 1]?.meanMotion) ?? 15
+            }
             coverageStart={info?.earliestEpoch ?? records[0]?.epoch ?? ""}
             coverageEnd={info?.latestEpoch ?? records[records.length - 1]?.epoch ?? ""}
           />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { jsonError, rateLimit } from "@/lib/archive/http";
-import { listAltitudeSamples, listOmmHistory } from "@/lib/archive/queries";
+import { listAltitudeSamples, listOmmHistory, listOmmSources } from "@/lib/archive/queries";
 import { weeklyMeanAltitude } from "@/lib/archive/altitude";
 import { parseUtcParam, utcRangeExceedsMax } from "@/lib/archive/time";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
@@ -90,6 +90,43 @@ describe("archive query bounds", () => {
     expect(points).toHaveLength(1);
     expect(points[0]?.weekStart).toBe("2026-12-14");
     expect(points[0]?.samples).toBe(1);
+  });
+
+  it("returns historical records in the requested epoch order", async () => {
+    const db = createTestDb();
+    await syncRegistry(db, new Date().toISOString());
+    const later = CSV.replace("2026-12-20T11:08:15.220320", "2026-12-21T11:08:15.220320");
+    await insertValidatedOmm(db, normalizeGp(parseGpCsv(CSV)), CSV, {
+      source: "spacetrack-tle",
+      retrievedAt: "2026-12-20T12:00:00.000Z",
+      firstSeenAt: "2026-12-20T12:00:00.000Z",
+      importKind: "historical_import",
+    });
+    await insertValidatedOmm(db, normalizeGp(parseGpCsv(later)), later, {
+      source: "celestrak-gp-csv",
+      retrievedAt: "2026-12-21T12:00:00.000Z",
+      firstSeenAt: "2026-12-21T12:00:00.000Z",
+      importKind: "realtime",
+    });
+
+    const ascending = await listOmmHistory(db, 58016, { limit: 50, offset: 0, order: "asc" });
+    const descending = await listOmmHistory(db, 58016, { limit: 50, offset: 0, order: "desc" });
+    expect(ascending.records.map((row) => row.original_epoch_string)).toEqual([
+      "2026-12-20T11:08:15.220320",
+      "2026-12-21T11:08:15.220320",
+    ]);
+    expect(descending.records.map((row) => row.original_epoch_string)).toEqual([
+      "2026-12-21T11:08:15.220320",
+      "2026-12-20T11:08:15.220320",
+    ]);
+
+    const sources = await listOmmSources(db, 58016);
+    expect(sources).toEqual(
+      expect.arrayContaining([
+        { source: "spacetrack-tle", import_kind: "historical_import", record_count: 1 },
+        { source: "celestrak-gp-csv", import_kind: "realtime", record_count: 1 },
+      ]),
+    );
   });
 
   it("keeps the history rate limit separate from the default archive limit", () => {

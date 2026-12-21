@@ -1,15 +1,11 @@
 "use client";
 
-import Link from "next/link";
-
 import { SiteFooter } from "@/components/site-footer";
 import { SpaceTHLogo } from "@/components/spaceth-logo";
-import { archiveOverviewHref, visualizationHref } from "@/lib/archive/paths";
+import { visualizationHref } from "@/lib/archive/paths";
 
 export function ArchiveShell({
   host,
-  title,
-  satelliteName,
   children,
 }: {
   host: string;
@@ -17,15 +13,11 @@ export function ArchiveShell({
   satelliteName?: string;
   children: React.ReactNode;
 }) {
-  const overviewHref = archiveOverviewHref(host);
   const backHref = visualizationHref(host);
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-20 h-[4.5rem] bg-background"
-      />
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <div aria-hidden className="fixed inset-x-0 top-0 z-20 h-[4.5rem] bg-background" />
       <SpaceTHLogo />
       <a
         href={backHref}
@@ -34,47 +26,12 @@ export function ArchiveShell({
         Visualization
       </a>
 
-      <main className="flex w-full flex-1 flex-col px-5 pt-20 pb-28 md:px-8">
-        <div className="glass-panel archive-panel flex w-full flex-col gap-6 p-5 md:p-6">
-          <nav aria-label="Breadcrumb" className="text-xs text-muted">
-            <ol className="flex flex-wrap items-center gap-1.5">
-              <li>
-                {satelliteName ? (
-                  <Link href={overviewHref} className="transition-colors hover:text-foreground">
-                    Archive
-                  </Link>
-                ) : (
-                  <span className="text-foreground">Archive</span>
-                )}
-              </li>
-              {satelliteName ? (
-                <>
-                  <li aria-hidden className="text-muted">
-                    /
-                  </li>
-                  <li className="text-foreground">{satelliteName}</li>
-                </>
-              ) : null}
-            </ol>
-          </nav>
-
-          {title ? (
-            <header className="flex flex-col gap-2">
-              <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
-                Orbit Data Archive
-              </p>
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              <p className="text-sm leading-relaxed text-muted">
-                Historical orbital mean-element records for Thai satellites.
-              </p>
-            </header>
-          ) : (
-            <p className="text-sm leading-relaxed text-muted">
-              Historical orbital mean-element records for this satellite. Download a record as a
-              CCSDS OMM file.
-            </p>
-          )}
-
+      <main className="flex min-h-0 w-full flex-1 flex-col px-5 pt-20 pb-12 md:px-8">
+        <div className="glass-panel archive-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden p-4 md:p-5">
+          <div className="mb-4 flex shrink-0 items-baseline justify-between gap-3">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">Archive</p>
+            <p className="text-xs text-muted">Historical orbital mean elements</p>
+          </div>
           {children}
         </div>
       </main>

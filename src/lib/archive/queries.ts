@@ -105,12 +105,15 @@ export async function getSchedule(
     .first<ScheduleRow>();
 }
 
+export type HistoryOrder = "asc" | "desc";
+
 export interface HistoryQuery {
   fromUs?: number;
   toUs?: number;
   limit: number;
   offset: number;
   includeAdjacent?: boolean;
+  order?: HistoryOrder;
 }
 
 export async function listOmmHistory(
@@ -131,6 +134,7 @@ export async function listOmmHistory(
   }
 
   const where = clauses.join(" AND ");
+  const order = query.order === "desc" ? "DESC" : "ASC";
   const totalRow = await db
     .prepare(`SELECT COUNT(*) AS count FROM omm_records WHERE ${where}`)
     .bind(...params)
@@ -140,7 +144,7 @@ export async function listOmmHistory(
     .prepare(
       `SELECT * FROM omm_records
        WHERE ${where}
-       ORDER BY epoch_unix_us ASC, revision ASC
+       ORDER BY epoch_unix_us ${order}, revision ${order}
        LIMIT ? OFFSET ?`,
     )
     .bind(...params, query.limit, query.offset)
@@ -199,6 +203,23 @@ export async function listAltitudeSamples(
     )
     .bind(noradId)
     .all<AltitudeSampleRow>();
+  return result.results;
+}
+
+export async function listOmmSources(
+  db: D1DatabaseLike,
+  noradId: number,
+): Promise<Array<{ source: string; import_kind: string; record_count: number }>> {
+  const result = await db
+    .prepare(
+      `SELECT source, import_kind, COUNT(*) AS record_count
+       FROM omm_records
+       WHERE norad_id = ? AND validation_status = 'valid'
+       GROUP BY source, import_kind
+       ORDER BY record_count DESC, source ASC`,
+    )
+    .bind(noradId)
+    .all<{ source: string; import_kind: string; record_count: number }>();
   return result.results;
 }
 
