@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   archiveOverviewHref,
   archiveSatelliteHref,
+  trackerArchiveSatelliteHref,
   visualizationHref,
 } from "@/lib/archive/paths";
 
@@ -17,5 +18,12 @@ describe("archive paths", () => {
     expect(visualizationHref("data.orbit.spaceth.co")).toBe("https://orbit.spaceth.co/");
     expect(archiveOverviewHref("orbit.spaceth.co")).toBe("/archive");
     expect(visualizationHref("orbit.spaceth.co")).toBe("/");
+  });
+
+  it("sends the tracker Data Archive link to that satellite’s archive page", () => {
+    expect(trackerArchiveSatelliteHref("orbit.spaceth.co", 58016)).toBe(
+      "https://data.orbit.spaceth.co/satellites/58016",
+    );
+    expect(trackerArchiveSatelliteHref("localhost:3000", 43761)).toBe("/archive/satellites/43761");
   });
 });

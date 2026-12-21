@@ -13,6 +13,15 @@ export function archiveSatelliteHref(host: string, noradId: number | string): st
   return isArchiveHost(host) ? `/satellites/${noradId}` : `/archive/satellites/${noradId}`;
 }
 
+/** Archive page for one satellite, from the tracker host or the archive host. */
+export function trackerArchiveSatelliteHref(host: string, noradId: number | string): string {
+  const hostname = host.split(":")[0]?.toLowerCase() ?? "";
+  if (hostname === "orbit.spaceth.co" || hostname === "www.orbit.spaceth.co") {
+    return `https://data.orbit.spaceth.co/satellites/${noradId}`;
+  }
+  return archiveSatelliteHref(host, noradId);
+}
+
 export function visualizationHref(host: string): string {
   const hostname = host.split(":")[0]?.toLowerCase() ?? "";
   const port = host.includes(":") ? host.slice(host.indexOf(":")) : "";

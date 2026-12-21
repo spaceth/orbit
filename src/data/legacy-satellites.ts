@@ -8,6 +8,16 @@ import type { LegacySatelliteRecord } from "@/types/satellite";
  */
 export const LEGACY_SATELLITES = [
   {
+    id: "thaicom-4",
+    noradId: 28786,
+    name: "Thaicom 4",
+    purpose: "Communication",
+    launchDate: "2005-08-11",
+    launchVehicle: "Ariane 5",
+    operator: "Thaicom",
+    endOfMission: "2026",
+  },
+  {
     id: "knacksat-1",
     noradId: 43761,
     name: "KnackSat-1",

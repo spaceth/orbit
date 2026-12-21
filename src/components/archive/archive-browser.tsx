@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArchiveSatelliteList, type SatelliteSummary } from "@/components/archive/archive-overview";
 import { SatelliteArchive } from "@/components/archive/satellite-archive";
 import { archiveOverviewHref, archiveSatelliteHref } from "@/lib/archive/paths";
+import { getArchiveCatalogSatellite } from "@/lib/satellites";
 
 export function ArchiveBrowser({
   host,
@@ -19,6 +20,12 @@ export function ArchiveBrowser({
   const [satellites, setSatellites] = useState<SatelliteSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const selectedName =
+    selectedNoradId === null
+      ? null
+      : (satellites.find((satellite) => satellite.noradId === selectedNoradId)?.name ??
+        getArchiveCatalogSatellite(selectedNoradId)?.name ??
+        `NORAD ${selectedNoradId}`);
 
   useEffect(() => {
     void fetch("/api/v1/satellites")
@@ -44,6 +51,26 @@ export function ArchiveBrowser({
   };
 
   return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <nav aria-label="Breadcrumb" className="mb-3 shrink-0 text-xs text-muted md:hidden">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li>
+            {selectedName ? (
+              <button type="button" onClick={showSatellites} className="transition-colors hover:text-foreground">
+                Archive
+              </button>
+            ) : (
+              <span className="text-foreground">Archive</span>
+            )}
+          </li>
+          {selectedName ? (
+            <>
+              <li aria-hidden>/</li>
+              <li className="text-foreground">{selectedName}</li>
+            </>
+          ) : null}
+        </ol>
+      </nav>
     <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[16.5rem_minmax(0,1fr)] md:gap-0">
       <aside
         className={`min-h-0 flex-1 overflow-y-auto overscroll-contain md:block md:border-r md:border-[var(--material-edge)] md:pr-4 ${
@@ -81,6 +108,7 @@ export function ArchiveBrowser({
           <p className="hidden text-sm text-muted md:block">Select a satellite to see its archive.</p>
         )}
       </section>
+    </div>
     </div>
   );
 }

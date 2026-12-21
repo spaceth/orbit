@@ -16,7 +16,7 @@ An **OMM** (Orbit Mean-Elements Message) is the same snapshot with a label on ev
 
 Think of an OMM as a snapshot of a satellite’s orbit, taken at one moment. The snapshot is not a list of future positions. It is the shape of the path, plus where the satellite was along that path when the snapshot was taken.
 
-From that snapshot, a calculator can run the orbit forward or backward: a few minutes from now, tomorrow, or earlier today. Orbit downloads the latest snapshot and does that calculation in the browser. The **Download OMM** button on a satellite saves the record the site is using.
+From that snapshot, a calculator can run the orbit forward or backward: a few minutes from now, tomorrow, or earlier today. Orbit downloads the latest snapshot and does that calculation in the browser. The **Data Archive** button on a tracked or legacy satellite opens that satellite’s archive. My Satellites still offers **Download OMM** for the record the browser is using.
 
 ### What a record looks like
 
@@ -97,7 +97,7 @@ If the browser cannot reach the server route, it still uses the bundled record, 
 
 My Satellites objects are not archive targets. Those lookups use a separate two-hour cache.
 
-An unlisted archive browser is served at `/archive` locally and at `data.orbit.spaceth.co`. It is not linked from the tracker. The archive lists in-orbit and legacy satellites in one panel. On a wide screen the list stays on the left. On a narrow screen the list and the selected satellite each fill the panel. Selecting a satellite shows its overview, data source, and mean-altitude history, with records that can be sorted by epoch and downloaded as a `.omm` file. The altitude history uses hours, days, or weeks according to the archived span. OEM files are generated in the browser and are not stored. Legacy satellites are listed in the archive and are not collected on the live schedule. See `docs/ARCHITECTURE.md`.
+The archive browser is served at `/archive` locally and at `data.orbit.spaceth.co`. The tracker’s **Data Archive** button opens the archive page for that satellite. The archive lists in-orbit and legacy satellites in one panel. On a wide screen the list stays on the left. On a narrow screen the list and the selected satellite each fill the panel. Selecting a satellite shows its overview, data source, and mean-altitude history, with records that can be sorted by epoch and downloaded as a `.omm` file. The altitude history uses hours, days, or weeks according to the archived span. OEM files are generated in the browser and are not stored. Legacy satellites are listed in the archive and are not collected on the live schedule. See `docs/ARCHITECTURE.md`.
 
 An error with **Try again** appears when both the live record and the bundled copy are missing. To refresh the bundled file from CelesTrak, about once a week:
 
@@ -163,13 +163,13 @@ Orbit starts with Thai satellites that have a NORAD ID and an OMM:
 | GISTDA CubeSat-1  |   100471 | Earth Observation |
 | KnackSat-2        |    67683 | Education         |
 | THEOS             |    33396 | Earth Observation |
-| Thaicom 4         |    28786 | Communication     |
 | Thaicom 6         |    39500 | Communication     |
 | Thaicom 7         |    40141 | Communication     |
 | Thaicom 8         |    41552 | Communication     |
 
 ### Changelog
 
+- **2026-12-21** — Thaicom 4 moves to Legacy, with End of Mission 2026. The visualization **Data Archive** button opens that satellite’s archive, including legacy satellites. On a phone, the archive uses a breadcrumb to move between the satellite list and the selected satellite.
 - **2026-11-10** — Add ground places: Los Angeles at Griffith Observatory, London at Greenwich, Tokyo at the National Astronomical Observatory of Japan, Hawaii at Keck Observatory, and Canaveral at the Vehicle Assembly Building, plus Dara Cuisine Phuket under Dark Sky Area and a Commercial group with NB Space. Choosing a place or My location in Space view turns the globe so that point is centered. See **Ground view**.
 - **2026-11-09** — The location control stays available in Space view, and the chosen place is marked on the globe. Pass prediction uses SGP4 for the next 3 days from that place. Choosing a pass jumps the simulation to the rise. The list can be saved as CSV, and the OMM record can be downloaded beside the prediction button.
 - **2026-11-08** — Add a Ground view next to the language switch. The camera stands at a listed place, the browser location, or typed coordinates, and keeps a selected satellite centered until the sky is dragged. Stars to magnitude 6 come from XHIP, and the constellation lines are the IAU figures from d3-celestial. See **Ground view**.
@@ -185,6 +185,7 @@ Satellites whose main mission has ended are under **Legacy**, for reference. The
 
 | Satellite  | NORAD ID | Type                     |
 | ---------- | -------: | ------------------------ |
+| Thaicom 4  |    28786 | Communication            |
 | KnackSat-1 |    43761 | Education                |
 | Napa-1     |    46320 | Military                 |
 | BCCSat-1   |    48041 | Education                |
@@ -214,7 +215,7 @@ The **place list** in `src/data/cities.json` is compiled for Orbit from the publ
 One Cloudflare Worker, `orbit`, serves both sites:
 
 1. `orbit.spaceth.co` — the satellite tracker.
-2. `data.orbit.spaceth.co` — the unlisted historical OMM archive.
+2. `data.orbit.spaceth.co` — the historical OMM archive.
 
 The Worker runs on a five-minute Cron Trigger, reads CelesTrak GP CSV for the in-orbit registry, and writes new records to D1. The tracker and the archive read that live database. The backend stores orbital mean elements. It does not generate or store Cartesian state histories.
 

@@ -30,10 +30,6 @@ export const SATELLITE_I18N: Record<Locale, Record<number, SatelliteLocalizedCon
       description:
         "THEOS is Thailand’s first Earth observation satellite, launched in 2008 and operated by GISTDA. It provided satellite imagery for mapping, agriculture, natural resource management, disaster monitoring, and national planning.",
     },
-    28786: {
-      description:
-        "Thaicom 4, also known as IPSTAR, is a Thai communications satellite launched in 2005. It was designed as a high-throughput satellite to provide broadband internet and data services across Asia-Pacific, especially in remote and underserved areas.",
-    },
     39500: {
       description:
         "Thaicom 6 is a Thai communications satellite launched in 2014. Operating in geostationary orbit, it supports television broadcasting and telecommunications services for Thailand and the wider region.",
@@ -64,10 +60,6 @@ export const SATELLITE_I18N: Record<Locale, Record<number, SatelliteLocalizedCon
       description:
         "THEOS เป็นดาวเทียมสำรวจโลกดวงแรกของไทย ปล่อยขึ้นสู่วงโคจรในปี 2008 และดำเนินงานโดย GISTDA ใช้ให้บริการข้อมูลภาพถ่ายดาวเทียมสำหรับการทำแผนที่ เกษตร การจัดการทรัพยากรธรรมชาติ การติดตามภัยพิบัติ และการวางแผนระดับประเทศ",
     },
-    28786: {
-      description:
-        "Thaicom 4 หรือ IPSTAR เป็นดาวเทียมสื่อสารสัญชาติไทยที่ปล่อยขึ้นสู่อวกาศในปี 2005 ออกแบบเป็นดาวเทียมสื่อสารความจุสูง เพื่อให้บริการอินเทอร์เน็ตบรอดแบนด์และการสื่อสารข้อมูลในภูมิภาคเอเชียแปซิฟิก โดยเฉพาะพื้นที่ห่างไกลหรือพื้นที่ที่โครงข่ายภาคพื้นดินเข้าถึงได้ยาก",
-    },
     39500: {
       description:
         "Thaicom 6 เป็นดาวเทียมสื่อสารสัญชาติไทยที่ปล่อยขึ้นสู่อวกาศในปี 2014 ทำงานในวงโคจรค้างฟ้า เพื่อรองรับบริการกระจายสัญญาณโทรทัศน์และโทรคมนาคมในประเทศไทยและภูมิภาคใกล้เคียง",
@@ -88,6 +80,10 @@ export const LEGACY_SATELLITE_I18N: Record<
   Record<string, LegacySatelliteLocalizedContent>
 > = {
   en: {
+    "thaicom-4": {
+      description:
+        "Thaicom 4, also known as IPSTAR, is a Thai communications satellite launched in 2005. It was designed as a high-throughput satellite to provide broadband internet and data services across Asia-Pacific, especially in remote and underserved areas.",
+    },
     "knacksat-1": {
       description:
         "KnackSat-1 (KMUTNB Academic Challenge of Knowledge SATellite) was Thailand’s first fully locally designed and built satellite. Developed by King Mongkut’s University of Technology North Bangkok as a 1U CubeSat, it demonstrated amateur-radio communications, imaging, attitude control, and student-led spacecraft engineering.",
@@ -110,6 +106,10 @@ export const LEGACY_SATELLITE_I18N: Record<
     },
   },
   th: {
+    "thaicom-4": {
+      description:
+        "Thaicom 4 หรือ IPSTAR เป็นดาวเทียมสื่อสารสัญชาติไทยที่ปล่อยขึ้นสู่อวกาศในปี 2005 ออกแบบเป็นดาวเทียมสื่อสารความจุสูง เพื่อให้บริการอินเทอร์เน็ตบรอดแบนด์และการสื่อสารข้อมูลในภูมิภาคเอเชียแปซิฟิก โดยเฉพาะพื้นที่ห่างไกลหรือพื้นที่ที่โครงข่ายภาคพื้นดินเข้าถึงได้ยาก",
+    },
     "knacksat-1": {
       description:
         "KnackSat-1 (KMUTNB Academic Challenge of Knowledge SATellite) เป็นดาวเทียมดวงแรกที่ออกแบบและสร้างขึ้นในประเทศไทยทั้งระบบ พัฒนาโดยมหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือในรูปแบบ 1U CubeSat เพื่อสาธิตการสื่อสารวิทยุสมัครเล่น การถ่ายภาพ การควบคุมทิศทาง และวิศวกรรมดาวเทียมโดยนักศึกษา",

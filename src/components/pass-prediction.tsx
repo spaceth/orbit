@@ -161,7 +161,15 @@ function downloadOmmFile(omm: OmmData, satelliteName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PassPrediction({ omm, name }: { omm: OmmData; name?: string }) {
+export function PassPrediction({
+  omm,
+  name,
+  archiveHref,
+}: {
+  omm: OmmData;
+  name?: string;
+  archiveHref?: string;
+}) {
   const { locale, ui } = useLocale();
   const location = useObserverLocation();
   const { clockRef, setOffsetMs, setRate } = useSimulationTime();
@@ -250,14 +258,23 @@ export function PassPrediction({ omm, name }: { omm: OmmData; name?: string }) {
         >
           {ui.passPrediction}
         </button>
-        <button
-          type="button"
-          onClick={() => downloadOmmFile(omm, name?.trim() || omm.name)}
-          className="round-control pressable inline-flex items-center gap-1.5 px-3 py-1 text-sm text-foreground"
-        >
-          <DownloadIcon />
-          {ui.downloadOmm}
-        </button>
+        {archiveHref ? (
+          <a
+            href={archiveHref}
+            className="round-control pressable inline-flex items-center px-3 py-1 text-sm text-foreground"
+          >
+            {ui.dataArchive}
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => downloadOmmFile(omm, name?.trim() || omm.name)}
+            className="round-control pressable inline-flex items-center gap-1.5 px-3 py-1 text-sm text-foreground"
+          >
+            <DownloadIcon />
+            {ui.downloadOmm}
+          </button>
+        )}
       </div>
 
       {open && forecast ? (

@@ -46,15 +46,6 @@ export const SATELLITES = [
     operator: "GISTDA",
   },
   {
-    id: "thaicom-4",
-    noradId: 28786,
-    name: "Thaicom 4",
-    purpose: "Communication",
-    launchDate: "2005-08-11",
-    launchVehicle: "Ariane 5",
-    operator: "Thaicom",
-  },
-  {
     id: "thaicom-6",
     noradId: 39500,
     name: "Thaicom 6",

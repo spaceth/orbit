@@ -28,7 +28,7 @@ export function ArchiveShell({
 
       <main className="flex min-h-0 w-full flex-1 flex-col px-5 pt-20 pb-12 md:px-8">
         <div className="glass-panel archive-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden p-4 md:p-5">
-          <div className="mb-4 flex shrink-0 items-baseline justify-between gap-3">
+          <div className="mb-4 hidden shrink-0 items-baseline justify-between gap-3 md:flex">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-panel-heading">Archive</p>
             <p className="text-xs text-muted">Historical orbital mean elements</p>
           </div>

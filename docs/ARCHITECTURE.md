@@ -3,7 +3,7 @@
 Orbit has three cooperating surfaces:
 
 1. `orbit.spaceth.co` — the satellite tracker.
-2. `data.orbit.spaceth.co` — an unlisted historical OMM archive and browser OEM generator.
+2. `data.orbit.spaceth.co` — the historical OMM archive and browser OEM generator.
 3. The `orbit` Cloudflare Worker, with a Cron Trigger and D1 — scheduled collection and archive access.
 
 ```
@@ -41,4 +41,4 @@ The live database is `orbit-archive-prod`. Production and local development both
 
 ## Hosts
 
-The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is unlisted, `noindex`, and is not linked from the tracker. The archive is English-only. The browser is one fixed panel. On a wide screen, satellites stay on the left and the selected satellite’s overview, altitude history, records, and OEM tools appear on the right. On a narrow screen, the satellite list and the selected satellite each use the full panel, and a Satellites tab returns to the list. Records can be listed in ascending or descending epoch order. The altitude history uses hours, days, or weeks according to the archived span. Each satellite page can download one stored record as a `.omm` file.
+The same Worker serves both sites. Requests to `data.orbit.spaceth.co` are rewritten to `/archive`. The archive is `noindex`. The tracker’s Data Archive button opens the archive page for that satellite, including legacy satellites. The archive is English-only. The browser is one fixed panel. On a wide screen, satellites stay on the left and the selected satellite’s overview, altitude history, records, and OEM tools appear on the right. On a narrow screen, the satellite list and the selected satellite each use the full panel, a breadcrumb returns to the list, and a Satellites tab does the same. Records can be listed in ascending or descending epoch order. The altitude history uses hours, days, or weeks according to the archived span. Each satellite page can download one stored record as a `.omm` file.

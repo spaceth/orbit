@@ -7,7 +7,7 @@ import { LocaleProvider } from "@/components/locale-provider";
 export const metadata: Metadata = {
   title: "Orbit Data Archive — Spaceth",
   description:
-    "Unlisted historical archive of Thai satellite orbital mean elements, with local OEM reconstruction.",
+    "Historical archive of Thai satellite orbital mean elements, with local OEM reconstruction.",
   robots: {
     index: false,
     follow: false,

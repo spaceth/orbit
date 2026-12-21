@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { CopyNoradId } from "@/components/copy-norad-id";
 import { useLocale } from "@/components/locale-provider";
@@ -21,6 +21,7 @@ import type {
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatLaunchDate, formatOmmAge } from "@/lib/operation-time";
 import { MOBILE_MEDIA_QUERY } from "@/lib/mobile-layout";
+import { trackerArchiveSatelliteHref } from "@/lib/archive/paths";
 import { formatTemplate, getPurposeLabel } from "@/lib/localization";
 import {
   SATELLITE_SORT_KEYS,
@@ -179,6 +180,12 @@ export function SatellitePanel({
     activeMyNoradId === null
       ? null
       : (myOmms.find((omm) => omm.noradId === activeMyNoradId) ?? null);
+
+  const archiveHost = useSyncExternalStore(
+    () => () => {},
+    () => window.location.host,
+    () => "",
+  );
 
   const hasDetail =
     activeMySatellite !== null ||
@@ -561,6 +568,14 @@ export function SatellitePanel({
               </dl>
 
               <p className="mt-5 text-sm text-muted">{ui.missionEnded}</p>
+              {activeLegacySatellite.noradId !== undefined && archiveHost ? (
+                <a
+                  href={trackerArchiveSatelliteHref(archiveHost, activeLegacySatellite.noradId)}
+                  className="round-control pressable mt-4 inline-flex px-3 py-1 text-sm text-foreground"
+                >
+                  {ui.dataArchive}
+                </a>
+              ) : null}
             </>
           ) : null}
 
@@ -637,7 +652,15 @@ export function SatellitePanel({
                 <p className="mt-5 text-sm text-muted">{ui.computingPosition}</p>
               )}
 
-              <PassPrediction omm={activeOmm} name={activeSatellite.name} />
+              <PassPrediction
+                omm={activeOmm}
+                name={activeSatellite.name}
+                archiveHref={
+                  archiveHost
+                    ? trackerArchiveSatelliteHref(archiveHost, activeSatellite.noradId)
+                    : undefined
+                }
+              />
             </>
           ) : null}
         </div>
