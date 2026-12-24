@@ -37,6 +37,6 @@ The Spaceth Ephemeris viewer parses OEM 2.0/3.0 KVN and evaluates EME2000, GCRF,
 ## Downloads
 
 - GP JSON is CelesTrak keyword JSON, not a CCSDS message
-- `.omm` downloads are serialized CCSDS OMM KVN
+- `.omm` downloads are serialized CCSDS OMM KVN, including a concatenated file of every record in the current archive date filter
 - `.oem` downloads are generated locally in the browser
 - The OEM ZIP also contains `ephemeris.oem`, `source-omm.json`, `provenance.json`, and `README.txt`

@@ -197,4 +197,23 @@ describe("archive history client", () => {
     });
     expect(seen.length).toBeGreaterThan(1);
   });
+
+  it("forwards the records date filter on every history page", async () => {
+    const seen: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = new URL(String(input), "https://orbit.test");
+      seen.push(`${url.searchParams.get("from")}..${url.searchParams.get("to")}`);
+      return new Response(
+        JSON.stringify({ records: [], total: 0, previous: null, next: null }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+
+    await fetchAllOmmHistory<{ id: string }>(58016, {
+      from: "2026-12-01T00:00:00Z",
+      to: "2026-12-07T00:00:00Z",
+      fetchImpl,
+    });
+    expect(seen).toEqual(["2026-12-01T00:00:00Z..2026-12-07T00:00:00Z"]);
+  });
 });

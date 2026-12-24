@@ -14,6 +14,11 @@ import {
   liveOmmMatchFields,
   type LiveOmmMatchFields,
 } from "@/lib/archive/live-omm";
+import {
+  bulkOmmDownloadLabel,
+  bulkOmmFilename,
+  serializeArchiveOmmCollection,
+} from "@/lib/archive/omm-download";
 import { downloadBlob, buildZip } from "@/lib/archive/zip";
 import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
 import { normalizeGp } from "@/lib/gp/parse";
@@ -163,6 +168,9 @@ export function SatelliteArchive({
   const [openRecordId, setOpenRecordId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
+  const [bulkDownloading, setBulkDownloading] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const limit = 50;
 
   const query = useMemo(() => {
@@ -224,6 +232,36 @@ export function SatelliteArchive({
   const downloadRecord = (record: ArchiveRecord) => {
     const gp = normalizeGp(record.gp as unknown as GpRecord);
     downloadBlob(new Blob([serializeOmmKvn(gp)], { type: "text/plain" }), ommFilename(id, record.epoch));
+  };
+
+  const downloadFilteredRecords = async () => {
+    setBulkDownloading(true);
+    setBulkError(null);
+    setBulkMessage(null);
+    try {
+      const payload = await fetchAllOmmHistory<ArchiveRecord>(id, {
+        from: from || undefined,
+        to: to || undefined,
+      });
+      const recordsForFile = order === "desc" ? [...payload.records].reverse() : payload.records;
+      if (recordsForFile.length === 0) {
+        setBulkError("No records in this range.");
+        return;
+      }
+      downloadBlob(
+        new Blob([serializeArchiveOmmCollection(recordsForFile)], { type: "text/plain" }),
+        bulkOmmFilename(id, from, to),
+      );
+      setBulkMessage(
+        from || to
+          ? `Downloaded ${recordsForFile.length} OMM records in this range.`
+          : `Downloaded all ${recordsForFile.length} archived OMM records.`,
+      );
+    } catch {
+      setBulkError("Unable to download OMM records.");
+    } finally {
+      setBulkDownloading(false);
+    }
   };
 
   if (error) {
@@ -351,6 +389,8 @@ export function SatelliteArchive({
                   onChange={(next) => {
                     setOffset(0);
                     setFrom(next);
+                    setBulkError(null);
+                    setBulkMessage(null);
                   }}
                 />
                 <UtcDateTimeField
@@ -360,10 +400,25 @@ export function SatelliteArchive({
                   onChange={(next) => {
                     setOffset(0);
                     setTo(next);
+                    setBulkError(null);
+                    setBulkMessage(null);
                   }}
                 />
               </div>
             ) : null}
+
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                disabled={bulkDownloading || total === 0 || Boolean(recordsError)}
+                onClick={() => void downloadFilteredRecords()}
+                className="round-control pressable self-start px-3 py-1 text-sm text-foreground disabled:opacity-30"
+              >
+                {bulkDownloading ? "Downloading OMM records…" : bulkOmmDownloadLabel(from, to, total)}
+              </button>
+              {bulkError ? <p className="text-sm text-error">{bulkError}</p> : null}
+              {bulkMessage ? <p className="text-sm text-muted">{bulkMessage}</p> : null}
+            </div>
 
             <div className="space-y-1">
               {recordsError ? <p className="px-2 py-2 text-sm text-error">{recordsError}</p> : null}
