@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AltitudeChart } from "@/components/archive/altitude-chart";
 import { ArchiveChevron } from "@/components/archive/archive-chevron";
 import { ArchiveSatelliteInfo } from "@/components/archive/satellite-info";
+import { UtcDateTimeField } from "@/components/archive/utc-datetime-field";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
 import { downloadBlob, buildZip } from "@/lib/archive/zip";
 import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
@@ -280,30 +281,24 @@ export function SatelliteArchive({
             </div>
             {filterOpen ? (
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-xs text-muted">
-                  From (UTC)
-                  <input
-                    className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
-                    value={from}
-                    onChange={(event) => {
-                      setOffset(0);
-                      setFrom(event.target.value);
-                    }}
-                    placeholder="2026-12-01T00:00:00Z"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-xs text-muted">
-                  To (UTC)
-                  <input
-                    className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
-                    value={to}
-                    onChange={(event) => {
-                      setOffset(0);
-                      setTo(event.target.value);
-                    }}
-                    placeholder="2026-12-07T00:00:00Z"
-                  />
-                </label>
+                <UtcDateTimeField
+                  label="From (UTC)"
+                  value={from}
+                  placeholder="2026-12-01T00:00:00Z"
+                  onChange={(next) => {
+                    setOffset(0);
+                    setFrom(next);
+                  }}
+                />
+                <UtcDateTimeField
+                  label="To (UTC)"
+                  value={to}
+                  placeholder="2026-12-07T00:00:00Z"
+                  onChange={(next) => {
+                    setOffset(0);
+                    setTo(next);
+                  }}
+                />
               </div>
             ) : null}
 
@@ -562,14 +557,16 @@ function OemPanel({
             I understand this disclosure.
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              Start (UTC)
-              <input className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground" value={startValue} onChange={(event) => setStart(event.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              End (UTC)
-              <input className="round-control bg-transparent px-3 py-1.5 font-mono text-sm text-foreground" value={endValue} onChange={(event) => setEnd(event.target.value)} />
-            </label>
+            <UtcDateTimeField
+              label="Start (UTC)"
+              value={startValue}
+              onChange={setStart}
+            />
+            <UtcDateTimeField
+              label="End (UTC)"
+              value={endValue}
+              onChange={setEnd}
+            />
             <label className="flex flex-col gap-1 text-xs text-muted">
               Step (seconds)
               <input
