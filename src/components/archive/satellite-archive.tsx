@@ -407,18 +407,20 @@ export function SatelliteArchive({
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-1">
-              <button
-                type="button"
-                disabled={bulkDownloading || total === 0 || Boolean(recordsError)}
-                onClick={() => void downloadFilteredRecords()}
-                className="round-control pressable self-start px-3 py-1 text-sm text-foreground disabled:opacity-30"
-              >
-                {bulkDownloading ? "Downloading OMM records…" : bulkOmmDownloadLabel(from, to, total)}
-              </button>
-              {bulkError ? <p className="text-sm text-error">{bulkError}</p> : null}
-              {bulkMessage ? <p className="text-sm text-muted">{bulkMessage}</p> : null}
-            </div>
+            {from || to ? (
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  disabled={bulkDownloading || total === 0 || Boolean(recordsError)}
+                  onClick={() => void downloadFilteredRecords()}
+                  className="round-control pressable self-start px-2.5 py-0.5 text-xs text-foreground disabled:opacity-30"
+                >
+                  {bulkDownloading ? "Downloading…" : bulkOmmDownloadLabel(from, to, total)}
+                </button>
+                {bulkError ? <p className="text-sm text-error">{bulkError}</p> : null}
+                {bulkMessage ? <p className="text-sm text-muted">{bulkMessage}</p> : null}
+              </div>
+            ) : null}
 
             <div className="space-y-1">
               {recordsError ? <p className="px-2 py-2 text-sm text-error">{recordsError}</p> : null}

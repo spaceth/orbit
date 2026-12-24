@@ -121,10 +121,10 @@ export function UtcDateTimeField({
   return (
     <div ref={rootRef} className="flex flex-col gap-1 text-xs text-muted">
       <label htmlFor={fieldId}>{label}</label>
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="round-control flex min-w-0 items-center bg-transparent pr-1">
         <input
           id={fieldId}
-          className="round-control min-w-0 flex-1 bg-transparent px-3 py-1.5 font-mono text-sm text-foreground"
+          className="min-w-0 flex-1 bg-transparent py-1.5 pl-3 pr-9 font-mono text-sm text-foreground outline-none"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
@@ -133,13 +133,13 @@ export function UtcDateTimeField({
         />
         <button
           type="button"
-          className="round-control pressable inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-1.5 text-xs text-foreground"
+          className="pressable inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:text-foreground"
+          aria-label={`Open ${label} calendar`}
           aria-expanded={open}
           aria-controls={`${fieldId}-picker`}
           onClick={togglePicker}
         >
           <CalendarIcon />
-          Calendar (UTC)
         </button>
       </div>
       {open ? (

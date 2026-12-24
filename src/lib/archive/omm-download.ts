@@ -10,7 +10,7 @@ export function bulkOmmDownloadLabel(from: string, to: string, total: number): s
   if (!hasArchiveDateFilter(from, to)) {
     return `Download all ${total} archived OMM records`;
   }
-  return `Download ${total} OMM records in this range`;
+  return `Download ${total} records`;
 }
 
 function stamp(value: string): string {

@@ -19,7 +19,7 @@ describe("archive OMM bulk download", () => {
 
   it("labels a From/To filter as the current range", () => {
     expect(bulkOmmDownloadLabel("2026-12-01T00:00:00Z", "2026-12-07T00:00:00Z", 12)).toBe(
-      "Download 12 OMM records in this range",
+      "Download 12 records",
     );
     expect(bulkOmmFilename(58016, "2026-12-01T00:00:00Z", "2026-12-07T00:00:00Z")).toBe(
       "58016_2026-12-01T000000Z_2026-12-07T000000Z.omm",
