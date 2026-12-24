@@ -32,6 +32,24 @@ export function measureDisagreement(
   };
 }
 
+function minMax(values: number[]): { min: number; max: number } | null {
+  if (values.length === 0) {
+    return null;
+  }
+  let min = values[0];
+  let max = values[0];
+  for (let index = 1; index < values.length; index += 1) {
+    const value = values[index];
+    if (value < min) {
+      min = value;
+    }
+    if (value > max) {
+      max = value;
+    }
+  }
+  return { min, max };
+}
+
 export function summarizeQuality(
   sources: SourceOmm[],
   states: StateVector[],
@@ -50,6 +68,8 @@ export function summarizeQuality(
 
   const positions = disagreements.map((sample) => sample.positionKm);
   const velocities = disagreements.map((sample) => sample.velocityKmS);
+  const positionRange = minMax(positions);
+  const velocityRange = minMax(velocities);
   const rms =
     positions.length === 0
       ? null
@@ -79,10 +99,10 @@ export function summarizeQuality(
     segmentCount: 0,
     stateCount: states.length,
     maxEpochSeparationMs,
-    minPositionDisagreementKm: positions.length ? Math.min(...positions) : null,
-    maxPositionDisagreementKm: positions.length ? Math.max(...positions) : null,
+    minPositionDisagreementKm: positionRange?.min ?? null,
+    maxPositionDisagreementKm: positionRange?.max ?? null,
     rmsPositionDisagreementKm: rms,
-    maxVelocityDisagreementKmS: velocities.length ? Math.max(...velocities) : null,
+    maxVelocityDisagreementKmS: velocityRange?.max ?? null,
     disagreementSampleCount: disagreements.length,
     disagreementStartMs: disagreements[0]?.timeMs ?? null,
     disagreementStopMs: disagreements[disagreements.length - 1]?.timeMs ?? null,
