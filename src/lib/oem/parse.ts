@@ -10,6 +10,7 @@ export interface ParsedOemState {
 
 export interface ParsedOemSegment {
   metadata: Record<string, string>;
+  comments: string[];
   states: ParsedOemState[];
 }
 
@@ -33,12 +34,16 @@ export function parseOemKvn(text: string): ParsedOem {
       continue;
     }
     if (line.startsWith("COMMENT")) {
-      comments.push(line.slice(7).trim());
+      const text = line.slice(7).trim();
+      comments.push(text);
+      if (inMeta && current) {
+        current.comments.push(text);
+      }
       continue;
     }
     if (line === "META_START") {
       inMeta = true;
-      current = { metadata: {}, states: [] };
+      current = { metadata: {}, comments: [], states: [] };
       continue;
     }
     if (line === "META_STOP") {

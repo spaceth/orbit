@@ -1,4 +1,5 @@
 import { blendQuintic } from "./blend";
+import { buildOemSegments, type EphemerisSegment } from "./boundaries";
 import { collectIntervalWarnings, measureDisagreement, summarizeQuality } from "./quality";
 import { propagateSource, stateFromSource } from "./propagate";
 import { findBracketingRecords, selectNearestEpoch, selectPreviousEpoch, sortSources } from "./select";
@@ -27,6 +28,7 @@ export interface GenerateOptions {
 export interface GenerateResult {
   states: StateVector[];
   segments: StateVector[][];
+  oemSegments: EphemerisSegment[];
   quality: QualitySummary;
   disagreements: DisagreementSample[];
 }
@@ -155,11 +157,16 @@ export function generateEphemeris(records: SourceOmm[], options: GenerateOptions
   }
 
   const segments = splitDiscontinuousSegments(states);
+  const oemSegments = buildOemSegments(segments, sources, options.stepMs);
+  const quality = summarizeQuality(sources, states, disagreements, missingIntervals, [...new Set(warnings)]);
+  quality.segmentCount = oemSegments.length;
+  quality.sourceSelectionMethod = options.method;
   return {
     states,
     segments,
+    oemSegments,
     disagreements,
-    quality: summarizeQuality(sources, states, disagreements, missingIntervals, [...new Set(warnings)]),
+    quality,
   };
 }
 

@@ -58,6 +58,8 @@ export const DEFAULT_QUALITY_THRESHOLDS: QualityThresholds = {
 
 export interface DisagreementSample {
   timeMs: number;
+  leftId: string;
+  rightId: string;
   positionKm: number;
   velocityKmS: number;
   radialKm: number;
@@ -67,13 +69,25 @@ export interface DisagreementSample {
 
 export interface QualitySummary {
   sourceRecordCount: number;
+  retrievedSourceCount: number;
+  propagationSourceCount: number;
+  qualitySourceCount: number;
+  segmentCount: number;
   stateCount: number;
   maxEpochSeparationMs: number;
   minPositionDisagreementKm: number | null;
   maxPositionDisagreementKm: number | null;
   rmsPositionDisagreementKm: number | null;
   maxVelocityDisagreementKmS: number | null;
+  disagreementSampleCount: number;
+  disagreementStartMs: number | null;
+  disagreementStopMs: number | null;
+  excludedInvalidSamples: number;
+  sourceSelectionMethod: string;
   extrapolatedDurationMs: number;
+  backwardExtrapolationMs: number;
+  forwardExtrapolationMs: number;
+  extrapolationPerformed: boolean;
   missingIntervals: Array<{ startMs: number; endMs: number; reason: string }>;
   warnings: string[];
 }

@@ -37,6 +37,7 @@ interface ArchiveRecord {
   eccentricity: number;
   inclination: number;
   bstar: number;
+  elementsHash?: string;
   gp: Record<string, string | number>;
 }
 
@@ -96,6 +97,7 @@ function toSource(record: ArchiveRecord, noradId: number): SourceOmm {
     epochMs: Date.parse(record.epoch.endsWith("Z") ? record.epoch : `${record.epoch}Z`),
     firstSeenAt: record.firstSeenAt,
     revision: record.revision,
+    elementsHash: record.elementsHash,
     gp: {
       OBJECT_NAME: gp.objectName,
       OBJECT_ID: gp.objectId,
@@ -586,14 +588,16 @@ function OemPanel({
       }
       if (event.data.type === "done") {
         downloadBlob(
-          buildZip([
-            { name: event.data.filename, content: event.data.oem },
-            { name: event.data.filename.replace(/\.oem$/, ".json"), content: event.data.manifest },
-          ]),
+          buildZip(
+            event.data.packageFiles ?? [
+              { name: event.data.filename, content: event.data.oem },
+              { name: event.data.filename.replace(/\.oem$/, ".json"), content: event.data.manifest },
+            ],
+          ),
           event.data.filename.replace(/\.oem$/, ".zip"),
         );
         setProgress(null);
-        setMessage("OEM and provenance manifest downloaded.");
+        setMessage("OEM, provenance manifest, and reproducibility package downloaded.");
         worker.terminate();
       }
       if (event.data.type === "error") {
@@ -609,6 +613,7 @@ function OemPanel({
       objectId,
       noradId,
       softwareVersion: "0.1.0",
+      gitCommit: process.env.NEXT_PUBLIC_GIT_COMMIT,
       options: {
         method,
         startMs,

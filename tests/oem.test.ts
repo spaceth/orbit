@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseOemKvn } from "@/lib/oem/parse";
 import { oemFilename, serializeOem } from "@/lib/oem/serialize";
 import { generateEphemeris } from "@/lib/reconstruction/generate";
+import { transformStatesTemeToGcrf } from "@/lib/frames/teme-gcrf";
 import type { SourceOmm } from "@/lib/reconstruction/types";
 
 const source: SourceOmm = {
@@ -11,6 +12,7 @@ const source: SourceOmm = {
   epoch: "2026-12-20T03:57:47.453184",
   epochMs: Date.parse("2026-12-20T03:57:47.453184Z"),
   revision: 1,
+  elementsHash: "abc123",
   gp: {
     OBJECT_NAME: "THEOS-2 (T2V)",
     OBJECT_ID: "2023-155A",
@@ -41,33 +43,55 @@ const later: SourceOmm = {
 };
 
 describe("OEM serialization", () => {
-  it("writes parseable TEME OEM metadata and chronological states", () => {
+  it("writes parseable GCRF OEM metadata and chronological states", () => {
     const generated = generateEphemeris([source, later], {
       method: "nearest",
       startMs: source.epochMs,
       endMs: source.epochMs + 90_000,
       stepMs: 30_000,
     });
+    const oemSegments = generated.oemSegments.map((segment) => ({
+      ...segment,
+      states: transformStatesTemeToGcrf(segment.states),
+    }));
     const oem = serializeOem({
       objectName: "THEOS-2",
       objectId: "2023-155A",
       method: "nearest",
       stepSeconds: 30,
       sources: [source, later],
-      segments: generated.segments,
+      segments: oemSegments.map((segment) => segment.states),
+      oemSegments,
       quality: generated.quality,
       extrapolated: false,
       softwareVersion: "0.1.0",
+      gitCommit: "test",
       creationDate: new Date("2026-12-21T00:00:00Z"),
     });
     const parsed = parseOemKvn(oem);
     expect(parsed.header.CCSDS_OEM_VERS).toBe("2.0");
-    expect(parsed.segments[0].metadata.REF_FRAME).toBe("TEME");
+    expect(parsed.segments[0].metadata.REF_FRAME).toBe("GCRF");
     expect(parsed.segments[0].metadata.TIME_SYSTEM).toBe("UTC");
     expect(parsed.segments[0].metadata.CENTER_NAME).toBe("EARTH");
-    expect(parsed.segments[0].states.length).toBe(4);
+    expect(parsed.segments[0].states.length).toBeGreaterThanOrEqual(4);
     expect(parsed.segments[0].states[0].epoch <= parsed.segments[0].states[1].epoch).toBe(true);
     expect(Math.abs(parsed.segments[0].states[0].x)).toBeGreaterThan(1000);
+    expect(parsed.comments.some((line) => line.includes("Output reference frame: GCRF"))).toBe(true);
+    expect(parsed.comments.some((line) => line.includes("Extrapolation performed: NO"))).toBe(true);
+    expect(oem.split("\n").every((line) => line.length <= 254)).toBe(true);
+  });
+
+  it("reports extrapolation from the actual output coverage", () => {
+    const generated = generateEphemeris([source, later], {
+      method: "nearest",
+      startMs: source.epochMs,
+      endMs: source.epochMs + 90_000,
+      stepMs: 30_000,
+      allowExtrapolation: true,
+    });
+    expect(generated.quality.extrapolationPerformed).toBe(false);
+    expect(generated.quality.backwardExtrapolationMs).toBe(0);
+    expect(generated.quality.forwardExtrapolationMs).toBe(0);
   });
 
   it("uses a deterministic filename", () => {

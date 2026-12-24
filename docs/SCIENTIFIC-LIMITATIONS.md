@@ -6,7 +6,7 @@ SGP4 propagation from those snapshots accumulates error as the epoch ages. Atmos
 
 Nearest-epoch reconstruction can jump when the selected element set changes. Quintic blending removes that jump mathematically and does not create a dynamically consistent orbit. Previous-epoch propagation uses only earlier epochs, which is still not a full knowledge-cutoff replay unless `first_seen_at` is applied.
 
-Native output is TEME. No GCRF conversion is provided in this release because a verified browser implementation was not adopted.
+Native SGP4 output is TEME of date. Default OEM export transforms those states to GCRF with the convention in `docs/REFERENCE-FRAMES.md`. Frame-transformation residuals are not absolute orbit accuracy.
 
 Model disagreement is a comparison of two SGP4 solutions. It is not a covariance, not a calibrated uncertainty, and not proof of a manoeuvre.
 

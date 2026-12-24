@@ -22,6 +22,8 @@ export function measureDisagreement(
 
   return {
     timeMs,
+    leftId: left.id,
+    rightId: right.id,
     positionKm: norm(deltaR),
     velocityKmS: norm(deltaV),
     radialKm: rtn?.radialKm ?? 0,
@@ -60,15 +62,36 @@ export function summarizeQuality(
     return sum + (state.timeMs - states[index - 1].timeMs);
   }, 0);
 
+  const archiveStart = sorted[0]?.epochMs ?? 0;
+  const archiveEnd = sorted[sorted.length - 1]?.epochMs ?? 0;
+  const firstState = states[0]?.timeMs ?? archiveStart;
+  const lastState = states[states.length - 1]?.timeMs ?? archiveEnd;
+  const backwardExtrapolationMs = Math.max(0, archiveStart - firstState);
+  const forwardExtrapolationMs = Math.max(0, lastState - archiveEnd);
+  const propagationIds = new Set(states.flatMap((state) => state.sourceIds));
+  const qualityIds = new Set(disagreements.flatMap((sample) => [sample.leftId, sample.rightId]));
+
   return {
     sourceRecordCount: sources.length,
+    retrievedSourceCount: sources.length,
+    propagationSourceCount: propagationIds.size,
+    qualitySourceCount: qualityIds.size,
+    segmentCount: 0,
     stateCount: states.length,
     maxEpochSeparationMs,
     minPositionDisagreementKm: positions.length ? Math.min(...positions) : null,
     maxPositionDisagreementKm: positions.length ? Math.max(...positions) : null,
     rmsPositionDisagreementKm: rms,
     maxVelocityDisagreementKmS: velocities.length ? Math.max(...velocities) : null,
+    disagreementSampleCount: disagreements.length,
+    disagreementStartMs: disagreements[0]?.timeMs ?? null,
+    disagreementStopMs: disagreements[disagreements.length - 1]?.timeMs ?? null,
+    excludedInvalidSamples: 0,
+    sourceSelectionMethod: "adjacent archived OMM pair bracketing each sample",
     extrapolatedDurationMs,
+    backwardExtrapolationMs,
+    forwardExtrapolationMs,
+    extrapolationPerformed: backwardExtrapolationMs > 0 || forwardExtrapolationMs > 0,
     missingIntervals,
     warnings,
   };
