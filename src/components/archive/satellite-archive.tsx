@@ -6,17 +6,26 @@ import { AltitudeChart } from "@/components/archive/altitude-chart";
 import { ArchiveChevron } from "@/components/archive/archive-chevron";
 import { ArchiveSatelliteInfo } from "@/components/archive/satellite-info";
 import { UtcDateTimeField } from "@/components/archive/utc-datetime-field";
+import { useLocale } from "@/components/locale-provider";
 import { fetchAllOmmHistory } from "@/lib/archive/history-client";
+import {
+  archiveRecordMatchesLiveOmm,
+  formatArchiveRecordAge,
+  liveOmmMatchFields,
+  type LiveOmmMatchFields,
+} from "@/lib/archive/live-omm";
 import { downloadBlob, buildZip } from "@/lib/archive/zip";
 import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
 import { normalizeGp } from "@/lib/gp/parse";
 import type { GpRecord } from "@/lib/gp/types";
+import { getFallbackOmm } from "@/lib/omm-fallback";
 import {
   defaultStepSeconds,
   estimateOemBytes,
   estimateStateCount,
 } from "@/lib/reconstruction/generate";
 import type { ReconstructionMethod, SourceOmm } from "@/lib/reconstruction/types";
+import type { OmmData } from "@/types/satellite";
 
 interface ArchiveRecord {
   id: string;
@@ -95,6 +104,19 @@ function ommFilename(noradId: number, epoch: string): string {
   return `${noradId}_${epoch.replace(/[:.]/g, "")}.omm`;
 }
 
+/** Same source the visualization page uses for the satellite currently on the tracker. */
+async function fetchLiveOmmForTracker(noradId: number): Promise<OmmData | null> {
+  try {
+    const response = await fetch(`/api/omm/${noradId}`);
+    if (response.ok) {
+      return (await response.json()) as OmmData;
+    }
+  } catch {
+    // Fall through to the bundled snapshot, matching the tracker client.
+  }
+  return getFallbackOmm(noradId) ?? null;
+}
+
 export function SatelliteArchive({
   noradId,
   onShowSatellites,
@@ -103,7 +125,13 @@ export function SatelliteArchive({
   onShowSatellites?: () => void;
 }) {
   const id = Number(noradId);
+  const { ui } = useLocale();
   const [info, setInfo] = useState<SatelliteInfo | null>(null);
+  const [liveOmmState, setLiveOmmState] = useState<{
+    noradId: number;
+    omm: LiveOmmMatchFields | null;
+  } | null>(null);
+  const liveOmm = liveOmmState?.noradId === id ? liveOmmState.omm : null;
   const [records, setRecords] = useState<ArchiveRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -127,6 +155,21 @@ export function SatelliteArchive({
     if (to) params.set("to", to);
     return params.toString();
   }, [from, to, offset, order]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLiveOmmForTracker(id).then((omm) => {
+      if (!cancelled) {
+        setLiveOmmState({
+          noradId: id,
+          omm: omm ? liveOmmMatchFields(omm) : null,
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   useEffect(() => {
     void fetch(`/api/v1/satellites/${id}`)
@@ -309,6 +352,8 @@ export function SatelliteArchive({
               ) : null}
               {(recordsError ? [] : records).map((record) => {
                 const open = openRecordId === record.id;
+                const live = archiveRecordMatchesLiveOmm(record, liveOmm);
+                const ageLabel = formatArchiveRecordAge(record.epoch, ui, live);
                 return (
                   <div key={record.id} className="rounded-xl">
                     <div className="flex flex-col gap-2 rounded-xl px-2 py-2 transition-colors hover:bg-surface-hover sm:flex-row sm:items-center">
@@ -321,7 +366,18 @@ export function SatelliteArchive({
                         <span className="mt-0.5 sm:mt-0">
                           <ArchiveChevron expanded={open} />
                         </span>
-                        <span className="break-all font-mono text-sm text-foreground">{record.epoch}</span>
+                        <span
+                          aria-hidden
+                          className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full sm:mt-0 ${
+                            live ? "bg-[#30d158]" : "bg-transparent"
+                          }`}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+                          <span className="break-all font-mono text-sm text-foreground">{record.epoch}</span>
+                          <span className={`shrink-0 text-xs ${live ? "text-foreground" : "text-muted"}`}>
+                            {ageLabel}
+                          </span>
+                        </span>
                       </button>
                       <button
                         type="button"
