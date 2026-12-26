@@ -1,4 +1,4 @@
-import { LOOKUP_CACHE_TTL_MS, nextFetchDelayMs } from "@/lib/celestrak/policy";
+import { nextFetchDelayMs } from "@/lib/celestrak/policy";
 import type { D1DatabaseLike } from "@/lib/archive/d1";
 import { rowToOmmData, upsertLatestCache } from "@/lib/archive/queries";
 import { getArchiveRegistry } from "@/lib/archive/registry";
@@ -176,10 +176,6 @@ export async function insertValidatedOmm(
     revision,
     reason: revision > 1 ? "revision" : "inserted",
   };
-}
-
-export function lookupExpiryIso(nowMs: number): string {
-  return new Date(nowMs + LOOKUP_CACHE_TTL_MS).toISOString();
 }
 
 export function nextFetchIso(nowMs: number, random = Math.random): string {

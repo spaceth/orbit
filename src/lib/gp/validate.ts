@@ -1,7 +1,6 @@
 import { json2satrec } from "satellite.js";
 
 import { parseGpEpoch } from "./epoch";
-import { gpToJsonObject } from "./parse";
 import type { NormalizedGp } from "./types";
 
 export interface ValidationResult {
@@ -9,8 +8,6 @@ export interface ValidationResult {
   status: "valid" | "invalid" | "incompatible";
   errors: string[];
 }
-
-const STALE_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function validateNormalizedGp(
   gp: NormalizedGp,
@@ -98,16 +95,7 @@ export function validateNormalizedGp(
   return { ok: true, status: "valid", errors: [] };
 }
 
-export function isStaleEpoch(epoch: string, nowMs = Date.now()): boolean {
-  const parsed = parseGpEpoch(epoch);
-  return nowMs - Math.floor(parsed.unixMicroseconds / 1000) > STALE_MS;
-}
-
 export function looksDecayed(message: string): boolean {
   const text = message.toLowerCase();
   return text.includes("decay") || text.includes("no gp data found") || text.includes("not found");
-}
-
-export function toSatelliteJsObject(gp: NormalizedGp) {
-  return gpToJsonObject(gp);
 }

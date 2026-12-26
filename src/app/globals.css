@@ -6,9 +6,6 @@
   --foreground: #f5f5f7;
   --muted: #a1a1a6;
   --panel-heading: #f5f5f7;
-  --panel: #000000;
-  --panel-border: #333;
-  --border-subtle: rgba(255, 255, 255, 0.12);
   --surface-active: rgba(255, 255, 255, 0.1);
   --surface-hover: rgba(255, 255, 255, 0.05);
   --surface-skeleton: rgba(255, 255, 255, 0.06);
@@ -18,9 +15,7 @@
   --orbit-trail: #ffffff;
   --earth-ocean: #111111;
   --earth-land: #b5b5b5;
-  --material-panel: #000000b8;
-  --material-chip: #000000b8;
-  --material-sheet: #000000b8;
+  --material: #000000b8;
   --material-edge: rgba(255, 255, 255, 0.16);
   --material-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
 }
@@ -30,8 +25,6 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-panel-heading: var(--panel-heading);
-  --color-panel: var(--panel);
-  --color-border-subtle: var(--border-subtle);
   --color-surface-active: var(--surface-active);
   --color-surface-hover: var(--surface-hover);
   --color-surface-skeleton: var(--surface-skeleton);
@@ -90,7 +83,7 @@ button:active:not(:disabled) {
     bottom: 0;
     z-index: 25;
     height: env(safe-area-inset-bottom, 0px);
-    background-color: var(--material-sheet);
+    background-color: var(--material);
     pointer-events: none;
   }
 }
@@ -99,7 +92,7 @@ button:active:not(:disabled) {
 .material-chip,
 .material-panel,
 .satellite-shell {
-  background: #000000b8;
+  background: var(--material);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   backdrop-filter: blur(20px) saturate(140%);
 }
@@ -120,7 +113,6 @@ button:active:not(:disabled) {
 
 /* Archive uses the visualization panel box, including on small screens. */
 .archive-panel.glass-panel {
-  border-radius: 0;
   height: 100%;
 }
 
@@ -173,7 +165,7 @@ button:active:not(:disabled) {
   }
 
   .archive-panel.glass-panel {
-    background: #000000b8;
+    background: var(--material);
     border-color: var(--material-edge);
     box-shadow: var(--material-shadow);
     -webkit-backdrop-filter: blur(20px) saturate(140%);

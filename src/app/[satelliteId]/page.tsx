@@ -18,5 +18,10 @@ export default async function SatellitePage({
     notFound();
   }
 
-  return <OrbitViewer />;
+  return (
+    <>
+      <link rel="preload" href="/data/land-mesh.bin" as="fetch" crossOrigin="anonymous" />
+      <OrbitViewer />
+    </>
+  );
 }

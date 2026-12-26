@@ -9,8 +9,6 @@ export function ArchiveShell({
   children,
 }: {
   host: string;
-  title?: string;
-  satelliteName?: string;
   children: React.ReactNode;
 }) {
   const backHref = visualizationHref(host);

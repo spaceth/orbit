@@ -1,12 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ArchiveSatelliteList, type SatelliteSummary } from "@/components/archive/archive-overview";
-import { SatelliteArchive } from "@/components/archive/satellite-archive";
 import { archiveOverviewHref, archiveSatelliteHref } from "@/lib/archive/paths";
 import { getArchiveCatalogSatellite } from "@/lib/satellites";
+
+const SatelliteArchive = dynamic(
+  () => import("@/components/archive/satellite-archive").then((mod) => mod.SatelliteArchive),
+  { loading: () => <p className="text-sm text-muted">Loading satellite archive…</p> },
+);
 
 export function ArchiveBrowser({
   host,

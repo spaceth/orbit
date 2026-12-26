@@ -2,7 +2,7 @@ import { serializeOmmKvn } from "@/lib/gp/omm-kvn";
 import { normalizeGp } from "@/lib/gp/parse";
 import type { GpRecord } from "@/lib/gp/types";
 
-export function hasArchiveDateFilter(from: string, to: string): boolean {
+function hasArchiveDateFilter(from: string, to: string): boolean {
   return Boolean(from || to);
 }
 

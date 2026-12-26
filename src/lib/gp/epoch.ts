@@ -55,11 +55,6 @@ export function parseGpEpoch(epoch: string): ParsedEpoch {
   };
 }
 
-export function epochAgeMs(epoch: string, nowMs = Date.now()): number {
-  const parsed = parseGpEpoch(epoch);
-  return nowMs - Math.floor(parsed.unixMicroseconds / 1000);
-}
-
 export function formatUtcTimestamp(date: Date): string {
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }

@@ -76,7 +76,3 @@ export function stateFromSource(
     extrapolated,
   };
 }
-
-export function clearSatrecCache(): void {
-  satrecCache.clear();
-}

@@ -1,4 +1,4 @@
-import { propagateSource, stateFromSource } from "./propagate";
+import { stateFromSource } from "./propagate";
 import { blendQuintic } from "./blend";
 import type { ReconstructionMethod, SourceOmm, StateVector } from "./types";
 
@@ -115,12 +115,3 @@ export function buildOemSegments(
   });
 }
 
-export function flattenSegmentStates(segments: EphemerisSegment[]): StateVector[] {
-  return segments.flatMap((segment) =>
-    segment.states.filter(
-      (state) => state.timeMs >= segment.usableStartMs && state.timeMs <= segment.usableStopMs,
-    ),
-  );
-}
-
-export { propagateSource };

@@ -36,14 +36,6 @@ export function nextFetchDelayMs(random = Math.random): number {
   return MIN_POLL_INTERVAL_MS + Math.floor(random() * POLL_JITTER_MS);
 }
 
-export function staggeredOffsetMs(noradId: number, count: number): number {
-  if (count <= 1) {
-    return 0;
-  }
-  const slot = Math.abs(noradId) % count;
-  return Math.floor((slot / count) * MIN_POLL_INTERVAL_MS);
-}
-
 export function shouldHaltProvider(status: number): boolean {
   // A 404 is object-specific ("No GP data found") and must not freeze the archive.
   return status !== 200 && status !== 404;

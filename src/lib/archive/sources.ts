@@ -10,7 +10,7 @@ export function formatArchiveSource(source: string): string {
   return source;
 }
 
-export function formatArchiveImportKind(importKind: string): string {
+function formatArchiveImportKind(importKind: string): string {
   if (importKind === "historical_import") return "historical import";
   if (importKind === "realtime") return "live collection";
   return importKind.replaceAll("_", " ");

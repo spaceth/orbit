@@ -1,7 +1,8 @@
 import { blendQuintic } from "./blend";
 import { buildOemSegments, type EphemerisSegment } from "./boundaries";
+import { estimateStateCount } from "./estimate";
 import { collectIntervalWarnings, measureDisagreement, summarizeQuality } from "./quality";
-import { propagateSource, stateFromSource } from "./propagate";
+import { stateFromSource } from "./propagate";
 import { findBracketingRecords, selectNearestEpoch, selectPreviousEpoch, sortSources } from "./select";
 import {
   DEFAULT_QUALITY_THRESHOLDS,
@@ -47,12 +48,7 @@ function isExtrapolated(records: SourceOmm[], timeMs: number): boolean {
   return timeMs < sorted[0].epochMs || timeMs > sorted[sorted.length - 1].epochMs;
 }
 
-export function estimateStateCount(startMs: number, endMs: number, stepMs: number): number {
-  if (!(stepMs > 0) || endMs < startMs) {
-    return 0;
-  }
-  return Math.floor((endMs - startMs) / stepMs) + 1;
-}
+export { estimateStateCount } from "./estimate";
 
 export function generateEphemeris(records: SourceOmm[], options: GenerateOptions): GenerateResult {
   const sources = sortSources(filterByKnowledge(records, options.knowledgeCutoffIso));
@@ -189,19 +185,3 @@ export function splitDiscontinuousSegments(states: StateVector[]): StateVector[]
   }
   return segments;
 }
-
-export function defaultStepSeconds(meanMotion: number): number {
-  if (meanMotion > 0.98 && meanMotion < 1.03) {
-    return 300;
-  }
-  if (meanMotion < 6) {
-    return 120;
-  }
-  return 30;
-}
-
-export function estimateOemBytes(stateCount: number): number {
-  return 1200 + stateCount * 96;
-}
-
-export { propagateSource };
